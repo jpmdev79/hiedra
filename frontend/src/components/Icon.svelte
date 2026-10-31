@@ -1,0 +1,38 @@
+<script lang="ts" module>
+  // Inline stroke icons (24x24 viewBox) so we don't depend on emoji fonts,
+  // which are often missing on Linux/WSL.
+  const paths = {
+    branch: 'M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a9 9 0 0 1-9 9',
+    tag: 'M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01',
+    cloud: 'M18 10h-1.3A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z',
+    check: 'M20 6 9 17l-5-5',
+    copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+    refresh: 'M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6',
+    logo: 'M12 3a6 6 0 0 0-6 6c0 2.5 1.5 4 1.5 6M12 3a6 6 0 0 1 6 6c0 2.5-1.5 4-1.5 6M7.5 15c-1 2-3 3-4.5 3M16.5 15c1 2 3 3 4.5 3M10 14c0 3-1 5-2 7M14 14c0 3 1 5 2 7M9.5 9h.01M14.5 9h.01',
+  }
+  export type IconName = keyof typeof paths
+</script>
+
+<script lang="ts">
+  let { name, size = 12 }: { name: IconName; size?: number } = $props()
+</script>
+
+<svg
+  width={size}
+  height={size}
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2.2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+>
+  <path d={paths[name]} />
+</svg>
+
+<style>
+  svg {
+    flex-shrink: 0;
+  }
+</style>

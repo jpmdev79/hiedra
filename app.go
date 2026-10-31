@@ -1,0 +1,86 @@
+package main
+
+import (
+	"context"
+	"log"
+	"path/filepath"
+
+	"github.com/wailsapp/wails/v2/pkg/runtime"
+
+	"kraken/internal/git"
+	"kraken/internal/graph"
+	"kraken/internal/watch"
+)
+
+// App is the bridge between the frontend and the repository.
+type App struct {
+	ctx     context.Context
+	repo    *git.Repo
+	watcher *watch.Watcher
+}
+
+// History is everything the graph view needs.
+type History struct {
+	Name    string       `json:"name"`
+	Root    string       `json:"root"`
+	Commits []git.Commit `json:"commits"`
+	Rows    []graph.Row  `json:"rows"`
+	Refs    []git.Ref    `json:"refs"`
+	Head    git.Head     `json:"head"`
+}
+
+func NewApp(repo *git.Repo) *App {
+	return &App{repo: repo}
+}
+
+func (a *App) startup(ctx context.Context) {
+	a.ctx = ctx
+	w, err := watch.Start(a.repo.GitDir, func() {
+		runtime.EventsEmit(ctx, "repo:changed")
+	})
+	if err != nil {
+		log.Printf("auto-refresh disabled: %v", err)
+		return
+	}
+	a.watcher = w
+}
+
+func (a *App) shutdown(context.Context) {
+	if a.watcher != nil {
+		a.watcher.Close()
+	}
+}
+
+// LoadHistory reads the full commit graph.
+func (a *App) LoadHistory() (*History, error) {
+	commits, err := a.repo.Log(a.ctx)
+	if err != nil {
+		return nil, err
+	}
+	refs, err := a.repo.Refs(a.ctx)
+	if err != nil {
+		return nil, err
+	}
+	head, err := a.repo.Head(a.ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &History{
+		Name:    filepath.Base(a.repo.Root),
+		Root:    a.repo.Root,
+		Commits: commits,
+		Rows:    graph.Layout(commits),
+		Refs:    refs,
+		Head:    head,
+	}, nil
+}
+
+// CommitDetail returns metadata and changed files of one commit.
+func (a *App) CommitDetail(hash string) (*git.CommitDetail, error) {
+	return a.repo.Show(a.ctx, hash)
+}
+
+// FileDiff returns the unified diff of one file in a commit.
+func (a *App) FileDiff(hash, path, oldPath string) (string, error) {
+	return a.repo.Diff(a.ctx, hash, path, oldPath)
+}

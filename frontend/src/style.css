@@ -1,0 +1,56 @@
+:root {
+  --bg: #1e2129;
+  --bg-panel: #22262f;
+  --bg-raised: #282c36;
+  --bg-hover: #2c313c;
+  --bg-selected: #33415a;
+  --border: #353a46;
+  --fg: #dfe3ea;
+  --fg-dim: #9097a6;
+  --fg-faint: #5f6675;
+  --accent: #5aa9ff;
+  --add: #3fb950;
+  --add-fg: #9be9a8;
+  --del: #f85149;
+  --del-fg: #ffaba5;
+  --mod: #e3b341;
+  --sans: system-ui, -apple-system, 'Segoe UI', 'Ubuntu', sans-serif;
+  --mono: 'JetBrains Mono', 'Fira Code', 'DejaVu Sans Mono', ui-monospace, monospace;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--sans);
+  font-size: 13px;
+  user-select: none;
+}
+
+pre,
+code,
+.code,
+dd {
+  user-select: text;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: #3a404d;
+  border-radius: 5px;
+  border: 2px solid var(--bg);
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}

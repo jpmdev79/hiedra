@@ -1,0 +1,226 @@
+export namespace git {
+	
+	export class Commit {
+	    hash: string;
+	    parents: string[];
+	    authorName: string;
+	    authorEmail: string;
+	    authorTime: number;
+	    subject: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Commit(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.hash = source["hash"];
+	        this.parents = source["parents"];
+	        this.authorName = source["authorName"];
+	        this.authorEmail = source["authorEmail"];
+	        this.authorTime = source["authorTime"];
+	        this.subject = source["subject"];
+	    }
+	}
+	export class FileChange {
+	    status: string;
+	    path: string;
+	    oldPath?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new FileChange(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.status = source["status"];
+	        this.path = source["path"];
+	        this.oldPath = source["oldPath"];
+	    }
+	}
+	export class CommitDetail {
+	    hash: string;
+	    parents: string[];
+	    authorName: string;
+	    authorEmail: string;
+	    authorTime: number;
+	    subject: string;
+	    committerName: string;
+	    commitTime: number;
+	    body: string;
+	    files: FileChange[];
+	
+	    static createFrom(source: any = {}) {
+	        return new CommitDetail(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.hash = source["hash"];
+	        this.parents = source["parents"];
+	        this.authorName = source["authorName"];
+	        this.authorEmail = source["authorEmail"];
+	        this.authorTime = source["authorTime"];
+	        this.subject = source["subject"];
+	        this.committerName = source["committerName"];
+	        this.commitTime = source["commitTime"];
+	        this.body = source["body"];
+	        this.files = this.convertValues(source["files"], FileChange);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	
+	export class Head {
+	    hash: string;
+	    branch: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Head(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.hash = source["hash"];
+	        this.branch = source["branch"];
+	    }
+	}
+	export class Ref {
+	    name: string;
+	    kind: string;
+	    target: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Ref(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.name = source["name"];
+	        this.kind = source["kind"];
+	        this.target = source["target"];
+	    }
+	}
+
+}
+
+export namespace graph {
+	
+	export class Segment {
+	    from: number;
+	    to: number;
+	    color: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new Segment(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.from = source["from"];
+	        this.to = source["to"];
+	        this.color = source["color"];
+	    }
+	}
+	export class Row {
+	    col: number;
+	    color: number;
+	    up: Segment[];
+	    down: Segment[];
+	    width: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new Row(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.col = source["col"];
+	        this.color = source["color"];
+	        this.up = this.convertValues(source["up"], Segment);
+	        this.down = this.convertValues(source["down"], Segment);
+	        this.width = source["width"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+
+}
+
+export namespace main {
+	
+	export class History {
+	    name: string;
+	    root: string;
+	    commits: git.Commit[];
+	    rows: graph.Row[];
+	    refs: git.Ref[];
+	    head: git.Head;
+	
+	    static createFrom(source: any = {}) {
+	        return new History(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.name = source["name"];
+	        this.root = source["root"];
+	        this.commits = this.convertValues(source["commits"], git.Commit);
+	        this.rows = this.convertValues(source["rows"], graph.Row);
+	        this.refs = this.convertValues(source["refs"], git.Ref);
+	        this.head = this.convertValues(source["head"], git.Head);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+
+}
+
