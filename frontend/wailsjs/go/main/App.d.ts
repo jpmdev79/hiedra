@@ -115,6 +115,8 @@ export function Stage(arg1:string,arg2:Array<string>):Promise<void>;
 
 export function StageAll(arg1:string):Promise<void>;
 
+export function StartupError():Promise<string>;
+
 export function Stash(arg1:string,arg2:string,arg3:boolean):Promise<void>;
 
 export function StashApply(arg1:string,arg2:string):Promise<void>;

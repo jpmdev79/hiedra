@@ -1,5 +1,7 @@
 <script lang="ts">
   import { WindowSetTitle } from '../wailsjs/runtime/runtime'
+  import { StartupError } from '../wailsjs/go/main/App'
+  import { notify } from './lib/notify.svelte'
   import { tabs, loadTabs, activate, closeTab, pickAndOpen, openRepo, recents, moveTab } from './lib/tabs.svelte'
   import { openMenu, type MenuItem } from './lib/menu.svelte'
   import RepoView from './components/RepoView.svelte'
@@ -11,6 +13,7 @@
 
   $effect(() => {
     loadTabs()
+    StartupError().then((e) => e && notify('error', e))
   })
 
   $effect(() => {

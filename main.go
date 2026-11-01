@@ -6,6 +6,8 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"os/exec"
+	"runtime"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -27,14 +29,22 @@ func main() {
 	// An explicit path must be a repository; without one, the current
 	// directory is opened if it is one, otherwise the saved tabs or the
 	// recent list are shown.
-	initial := ""
-	if flag.NArg() > 0 {
+	initial, startupErr := "", ""
+	if _, err := exec.LookPath("git"); err != nil {
+		startupErr = "No se encuentra git. Instálalo (en Windows, Git for Windows: https://git-scm.com/download/win) y vuelve a abrir Kraken."
+	} else if flag.NArg() > 0 {
 		repo, err := git.Open(context.Background(), flag.Arg(0))
 		if err != nil {
+			// On Windows a GUI binary has no console to print to, so the
+			// error is also shown in the window.
 			fmt.Fprintln(os.Stderr, "kraken:", err)
-			os.Exit(1)
+			if runtime.GOOS != "windows" {
+				os.Exit(1)
+			}
+			startupErr = err.Error()
+		} else {
+			initial = repo.Root
 		}
-		initial = repo.Root
 	} else if repo, err := git.Open(context.Background(), "."); err == nil {
 		initial = repo.Root
 	}
@@ -50,7 +60,7 @@ func main() {
 			return
 		}
 	}
-	app := NewApp(initial)
+	app := NewApp(initial, startupErr)
 
 	err := wails.Run(&options.App{
 		Title:            "Kraken",

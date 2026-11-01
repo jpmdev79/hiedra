@@ -226,6 +226,10 @@ export function StageAll(arg1) {
   return window['go']['main']['App']['StageAll'](arg1);
 }
 
+export function StartupError() {
+  return window['go']['main']['App']['StartupError']();
+}
+
 export function Stash(arg1, arg2, arg3) {
   return window['go']['main']['App']['Stash'](arg1, arg2, arg3);
 }

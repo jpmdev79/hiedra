@@ -23,8 +23,9 @@ import (
 // repository is a Session (a tab); the methods in app_bind_gen.go forward to
 // the session named by their first argument.
 type App struct {
-	ctx     context.Context
-	initial string // repository given on the command line, if any
+	ctx        context.Context
+	initial    string // repository given on the command line, if any
+	startupErr string // problem found before the window opened
 
 	mu       sync.Mutex
 	sessions map[string]*Session // by id (the repository root)
@@ -60,9 +61,13 @@ type appState struct {
 
 const maxRecent = 15
 
-func NewApp(initial string) *App {
-	return &App{initial: initial, sessions: map[string]*Session{}}
+func NewApp(initial, startupErr string) *App {
+	return &App{initial: initial, startupErr: startupErr, sessions: map[string]*Session{}}
 }
+
+// StartupError returns a problem found while starting (git missing, bad
+// path), to show in the window; "" when everything is fine.
+func (a *App) StartupError() string { return a.startupErr }
 
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx

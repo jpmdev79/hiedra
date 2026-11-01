@@ -1,62 +1,242 @@
 # Kraken
 
-Visual git client for local repositories, in the spirit of GitKraken.
-Go + [Wails v2](https://wails.io) backend, Svelte 5 + TypeScript frontend.
-All git operations shell out to the system `git` CLI.
+Cliente visual de git para repositorios locales, al estilo de GitKraken: grafo de
+ramas, staging por trozos, merge y rebase con editor de conflictos, remotos,
+stash, tags y configuración de git, todo desde una ventana.
 
-## Usage
+Su rasgo principal es la **transparencia**: cada clic ejecuta comandos `git`
+reales y la app te los enseña. Una consola muestra el comando exacto (listo para
+copiar y pegar en la terminal) con su salida, y toda operación destructiva o que
+habla con un servidor remoto te muestra antes lo que va a ejecutar y te pide
+confirmación.
+
+Hecho con Go + [Wails v2](https://wails.io) y Svelte 5 + TypeScript. Usa el
+`git` instalado en tu sistema, así que respeta tu configuración, tus hooks y tus
+credenciales.
+
+![Grafo de commits](docs/screenshots/grafo.png)
+
+## Contenido
+
+- [Funcionalidades](#funcionalidades)
+- [Instalación](#instalación)
+- [Uso](#uso)
+- [Atajos de teclado](#atajos-de-teclado)
+- [Dónde guarda sus datos](#dónde-guarda-sus-datos)
+- [Desarrollo](#desarrollo)
+
+## Funcionalidades
+
+### Historial
+
+- **Grafo de commits** con carriles de colores, curvas en bifurcaciones y merges,
+  y etiquetas de ramas locales, remotas y tags. La rama actual va marcada y, si
+  una rama local coincide con su remota, se muestran juntas (☁).
+- **Detalle de commit**: mensaje completo, autor, fecha, SHA (copiable), padres
+  (navegables), ficheros cambiados y su diff.
+- **Diff unificado o lado a lado**, con números de línea.
+- **Búsqueda** (Ctrl+F) por mensaje, autor, hash o nombre de rama/tag. Resalta
+  las coincidencias, atenúa el resto y salta entre ellas sin romper el grafo.
+- **Ocultar ramas remotas** del grafo.
+- **Refresco automático**: si haces commit, checkout o editas ficheros desde la
+  terminal o tu editor, la vista se actualiza sola.
+
+### Cambios sin commitear
+
+![Panel de cambios](docs/screenshots/working-tree.png)
+
+- **Fila `// WIP`** encima de HEAD con el número de ficheros cambiados.
+- Listas **Sin stage** y **En stage**. Stage y unstage por fichero, de todo, o
+  **por trozo** desde el propio diff.
+- **Descartar** cambios de un fichero o de un trozo, con confirmación.
+- **Caja de commit**: resumen (avisa a partir de 72 caracteres), descripción,
+  **amend** del último commit, «stage de todo y commit» y Ctrl+Enter para enviar.
+  El borrador se conserva aunque navegues por otros commits.
+- **Stash** de los cambios, con mensaje e incluyendo opcionalmente los ficheros
+  nuevos.
+
+### Ramas, merge y rebase
+
+- **Panel lateral** con las ramas locales (agrupadas por carpeta, con ↑↓ respecto
+  a su remota), los tags y los stashes. Clic: salta al commit. Doble clic:
+  checkout (en un stash: aplicarlo).
+- **Menú contextual** (clic derecho) en commits y ramas:
+  checkout (de una rama, de un commit suelto o de una rama remota como rama
+  local), crear / renombrar / borrar rama, **merge** en la rama actual,
+  **rebase** de la actual sobre otra, **cherry-pick**, **revert**, **reset**
+  (soft, mixed o hard, con explicación), crear tag y copiar SHA.
+- Cuando un merge, rebase, cherry-pick o revert se para por conflictos, aparece
+  un **banner** con *Abortar* y *Continuar*.
+- **Editor de conflictos de tres paneles** (estilo PhpStorm): *nuestro* |
+  *resultado editable* | *suyo*, alineados por bloques. En cada conflicto puedes
+  aceptar un lado, los dos o editar a mano; los cambios que no chocan ya vienen
+  integrados.
+
+![Editor de conflictos](docs/screenshots/conflictos.png)
+
+### Remotos
+
+- **Fetch**, **Pull** y **Push** desde la cabecera, con los commits por
+  delante y por detrás y la hora del último fetch.
+- Pull **solo fast-forward** por defecto. Si las ramas han divergido, te ofrece
+  rebase o merge explicando cada uno.
+- **Publicar** una rama nueva (`git push -u`) eligiendo el remoto.
+- **Push de tags**.
+- **Toda acción remota pide confirmación** y muestra el comando exacto.
+- Si falla la autenticación, explica cómo configurar las credenciales.
+
+### Varios repositorios
+
+- **Pestañas**, una por repositorio, que se restauran al volver a abrir la app.
+- **Repositorios recientes** en la pantalla de inicio y en el botón «+».
+
+### Configuración de git
+
+![Configuración](docs/screenshots/configuracion.png)
+
+Con el botón ⚙ de la cabecera puedes editar la configuración **global** y la
+**del repositorio** lado a lado, viendo cuál se aplica, con una explicación en
+cada campo:
+
+- Identidad: `user.name`, `user.email`.
+- Remotos del repositorio: añadir, renombrar, quitar, cambiar la URL y convertir
+  entre HTTPS y SSH.
+- Credenciales y editor: `credential.helper`, `core.editor`, `core.autocrlf`.
+- Tabla avanzada con **todas** las claves, su ámbito y su origen.
+
+Los cambios no se aplican hasta pulsar **Guardar**, que muestra los comandos
+`git config` / `git remote` que se van a ejecutar.
+
+### Consola de comandos
+
+Panel inferior con todos los comandos git que ejecuta la app: el comando exacto,
+si fue bien o mal, cuánto tardó y su salida (clic para desplegar). Por defecto
+muestra los que modifican el repositorio; con la casilla **Lecturas** también
+ves las consultas (`log`, `show`, `diff`…).
+
+## Instalación
+
+Las versiones compiladas están en la sección **Releases** del repositorio.
+
+### Linux / WSL2
+
+Requisitos: `git`, GTK 3 y WebKitGTK 4.1. En Debian/Ubuntu:
 
 ```sh
-kraken [path-to-repo]      # defaults to the current directory
-kraken -f [path-to-repo]   # stay attached to the terminal, logs on stderr
+sudo apt install git libgtk-3-0 libwebkit2gtk-4.1-0
 ```
 
-By default kraken detaches from the terminal (like `code .`) and writes its
-output to `~/.cache/kraken/kraken.log`.
-
-The view refreshes automatically when refs, HEAD or the index change
-(e.g. after committing or checking out from a terminal).
-
-## Development
-
-Requirements (Debian/Ubuntu/WSL2): Go 1.25+, Node 20+, `wails` CLI and
+Instalación:
 
 ```sh
-sudo apt install build-essential pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev
-go install github.com/wailsapp/wails/v2/cmd/wails@latest
+chmod +x kraken-linux-amd64
+mv kraken-linux-amd64 ~/.local/bin/kraken    # o cualquier carpeta de tu PATH
 ```
+
+En **WSL2** la ventana se muestra en Windows gracias a WSLg (Windows 10 21H2+ u
+11). Usa esta versión para los repositorios que tengas **dentro** de WSL
+(`~/projects/...`): es mucho más rápida que acceder a ellos desde Windows.
+
+> Si en la terminal ves `libEGL warning: ... Permission denied`, añade tu usuario
+> al grupo `render` (`sudo usermod -aG render $USER`) y reinicia WSL
+> (`wsl --shutdown`) para que WebKit use la GPU. Son avisos inofensivos.
+
+### Windows
+
+Requisitos:
+
+- [Git for Windows](https://git-scm.com/download/win), que incluye el gestor de
+  credenciales.
+- WebView2, que ya viene con Windows 10 y 11.
+
+Descarga `kraken-windows-amd64.exe` y ejecútalo. Como el ejecutable no está
+firmado, SmartScreen puede avisar la primera vez («Más información» →
+«Ejecutar de todas formas»).
+
+Usa esta versión para los repositorios que estén en el disco de Windows
+(`C:\...`). Para repositorios dentro de WSL, mejor la versión de Linux.
+
+## Uso
 
 ```sh
-WAILS_DEV_ALLOWED_HOSTS=wails.localhost \
-  wails dev -tags webkit2_41 -appargs ~/projects/some-repo  # live reload, also at http://localhost:34115
-wails build -tags webkit2_41                              # -> build/bin/kraken
-go test ./internal/...
-go generate ./...   # after adding/changing exported Session methods
+kraken                 # abre el repo de la carpeta actual (o tus pestañas guardadas)
+kraken ~/projects/foo  # abre ese repo (en una pestaña nueva si ya tenías otras)
+kraken -f .            # se queda enganchado a la terminal y muestra los logs
 ```
 
-Each open repository (tab) is a `Session`; `app_bind_gen.go` is generated
-from its exported methods so every bound call takes the tab id first.
-Tabs and recent repositories are saved in `~/.config/kraken/state.json`.
+En Linux, Kraken se separa de la terminal al arrancar (como `code .`) y te
+devuelve el prompt. Sus mensajes van a `~/.cache/kraken/kraken.log`.
 
-## Layout
+### Flujos habituales
 
-| Path | Purpose |
+| Quiero… | Cómo |
 |---|---|
-| `main.go`, `app.go` | entry point; tabs, recent repos, persisted state |
-| `session*.go` | one open repository: everything the UI can do with it |
-| `internal/genbind` | generates `app_bind_gen.go` (tab-id wrappers for Wails) |
-| `internal/git` | wrapper over the git CLI (log, refs, show, diff) |
-| `internal/graph` | lane layout of the commit graph (pure, unit tested) |
-| `internal/watch` | fsnotify watcher on `.git` with debounce |
-| `frontend/src` | Svelte UI: `GraphView`, `GraphCell`, `CommitDetail`, `DiffView` |
+| Hacer un commit | Selecciona la fila `// WIP`, haz *Stage* de los ficheros o de los trozos que quieras, escribe el resumen y pulsa Ctrl+Enter. |
+| Subir solo parte de un fichero | En el diff de la fila WIP, pulsa *Stage trozo* en el trozo que quieras. |
+| Cambiar de rama | Doble clic en la rama del panel lateral. |
+| Crear una rama | Clic derecho en un commit o una rama → *Crear rama aquí…*. |
+| Integrar una rama | Clic derecho en ella → *Merge X en main*. Si hay conflictos, *Resolver…* en cada fichero y luego *Continuar*. |
+| Traer cambios del servidor | *Fetch* para ver qué hay, *Pull* para integrarlo. |
+| Subir mis commits | *Push* (o *Publicar* si la rama es nueva). |
+| Guardar cambios para después | Botón *Stash* junto a la caja de commit; recupéralos con doble clic en el stash. |
+| Deshacer un commit ya subido | Clic derecho → *Revert* (crea un commit que lo deshace). |
+| Deshacer commits locales | Clic derecho en el commit destino → *Reset de main a este commit…* y elige soft, mixed o hard. |
+| Ver qué ha hecho la app | Despliega la consola inferior; activa *Lecturas* para verlo todo. |
 
-## Roadmap
+## Atajos de teclado
 
-1. ~~MVP (read-only)~~: commit graph, commit detail, unified diff, auto-refresh
-2. ~~Command console~~: every git command shown, copyable, with output
-3. ~~Working tree~~: WIP row, stage/unstage files and hunks, discard, commit/amend
-4. ~~Branches~~: side panel, checkout, create/rename/delete, merge, rebase, 3-pane conflict editor
-5. ~~Remotes~~: fetch, pull (ff-only / rebase / merge), push, publish — always confirmed
-6. ~~Stash, cherry-pick, revert, tags, reset~~
-7. ~~Polish~~: tabs and recent repos, search (Ctrl+F), hide remote branches, resizable panes, side-by-side diff
-8. ~~Git config editor~~: identity, remotes, credentials/editor/line endings (global and per repo, explained), plus every key in an advanced table
+| Atajo | Acción |
+|---|---|
+| ↑ / ↓, RePág / AvPág | Moverse por el grafo |
+| Ctrl+F | Buscar en el historial |
+| Enter / Shift+Enter | Siguiente / anterior resultado |
+| Esc | Cerrar la búsqueda, el menú o el diálogo |
+| Ctrl+Enter | Hacer commit (en la caja de commit) |
+| Ctrl+Tab / Ctrl+Shift+Tab | Pestaña siguiente / anterior |
+| Clic central en una pestaña | Cerrarla |
+
+## Dónde guarda sus datos
+
+| Qué | Dónde |
+|---|---|
+| Pestañas abiertas y recientes | `~/.config/kraken/state.json` (Windows: `%AppData%\kraken\state.json`) |
+| Log de la app (Linux) | `~/.cache/kraken/kraken.log` |
+| Tamaños de paneles, modo de diff, filtros | Almacenamiento local de la ventana |
+
+Kraken no guarda contraseñas ni tokens: usa el gestor de credenciales de git.
+
+## Desarrollo
+
+Requisitos: Go 1.25+, Node 20+, el CLI de Wails y, en Linux,
+`build-essential pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev`.
+
+```sh
+go install github.com/wailsapp/wails/v2/cmd/wails@latest
+
+# desarrollo con recarga en caliente (también en http://localhost:34115)
+WAILS_DEV_ALLOWED_HOSTS=wails.localhost \
+  wails dev -tags webkit2_41 -appargs ~/projects/algun-repo
+
+go test ./internal/...      # tests (crean repos temporales; no tocan tu ~/.gitconfig)
+go generate ./...           # tras añadir o cambiar métodos exportados de Session
+
+# versiones de distribución
+wails build -clean -tags webkit2_41 -platform linux/amd64 -trimpath -ldflags "-s -w"
+wails build -platform windows/amd64 -trimpath -ldflags "-s -w" -o kraken.exe
+```
+
+### Estructura
+
+| Ruta | Contenido |
+|---|---|
+| `main.go`, `app.go` | Arranque, pestañas, recientes y estado persistido |
+| `session*.go` | Un repositorio abierto: todo lo que la interfaz puede hacer con él |
+| `app_bind_gen.go` | Generado por `internal/genbind`: envoltorios con el id de pestaña para Wails |
+| `internal/git` | Capa sobre el CLI de git: lectura, comandos de escritura y registro de cada ejecución |
+| `internal/graph` | Cálculo de carriles del grafo (puro y con tests) |
+| `internal/watch` | Vigilancia de `.git` y del working tree con fsnotify |
+| `frontend/src` | Interfaz en Svelte 5: grafo, paneles, diálogos, consola, configuración |
+
+Cada comando git es un valor `git.Cmd` que se puede **mostrar antes de
+ejecutarlo**. Así es como los diálogos de confirmación enseñan exactamente lo que
+va a pasar.
