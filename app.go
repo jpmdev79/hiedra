@@ -14,10 +14,11 @@ import (
 
 // App is the bridge between the frontend and the repository.
 type App struct {
-	ctx     context.Context
-	repo    *git.Repo
-	watcher *watch.Watcher
-	log     commandLog
+	ctx         context.Context
+	repo        *git.Repo
+	watcher     *watch.Watcher // .git: refs, HEAD, index
+	treeWatcher *watch.Watcher // working tree files
+	log         commandLog
 }
 
 // History is everything the graph view needs.
@@ -45,14 +46,16 @@ func (a *App) startup(ctx context.Context) {
 	})
 	if err != nil {
 		log.Printf("auto-refresh disabled: %v", err)
-		return
 	}
 	a.watcher = w
+	go a.watchWorktree() // walking a large tree shouldn't delay the window
 }
 
 func (a *App) shutdown(context.Context) {
-	if a.watcher != nil {
-		a.watcher.Close()
+	for _, w := range []*watch.Watcher{a.watcher, a.treeWatcher} {
+		if w != nil {
+			w.Close()
+		}
 	}
 }
 

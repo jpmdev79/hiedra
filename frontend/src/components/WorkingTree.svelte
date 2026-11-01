@@ -1,0 +1,523 @@
+<script lang="ts">
+  import * as api from '../lib/api'
+  import type { Change, HunkOp, Status } from '../lib/api'
+  import { confirm } from '../lib/confirm.svelte'
+  import { draft } from '../lib/draft.svelte'
+  import DiffView, { type HunkAction } from './DiffView.svelte'
+  import Icon from './Icon.svelte'
+
+  let { status, hasHead }: { status: Status; hasHead: boolean } = $props()
+
+  let error = $state('')
+  let busy = $state(false)
+  let sel = $state<{ path: string; staged: boolean } | null>(null)
+  let diff = $state<string | null>(null)
+
+  const total = $derived(status.staged.length + status.unstaged.length + status.conflicted.length)
+
+  // Keep the selected file if it still exists; otherwise pick the first one.
+  const selected = $derived.by(() => {
+    const list = (staged: boolean) => (staged ? status.staged : status.unstaged)
+    if (sel) {
+      const c = list(sel.staged).find((c) => c.path === sel!.path)
+      if (c) return { change: c, staged: sel.staged }
+    }
+    if (status.unstaged.length) return { change: status.unstaged[0], staged: false }
+    if (status.staged.length) return { change: status.staged[0], staged: true }
+    return null
+  })
+
+  // Reload the diff whenever the status refreshes (files changed on disk)
+  // or the selection moves. Late responses are dropped.
+  let seq = 0
+  $effect(() => {
+    const s = selected
+    void status // dependency: refresh on every new status
+    const id = ++seq
+    if (!s) {
+      diff = null
+      return
+    }
+    api
+      .workingDiff(s.change, s.staged)
+      .then((d) => id === seq && (diff = d))
+      .catch((e) => id === seq && (diff = String(e)))
+  })
+
+  async function run(fn: () => Promise<unknown>) {
+    error = ''
+    busy = true
+    try {
+      await fn()
+    } catch (e) {
+      error = String(e)
+    } finally {
+      busy = false
+    }
+  }
+
+  async function discardFile(c: Change) {
+    await run(async () => {
+      const commands = await api.discardPlan([c.path])
+      const what = c.status === '?' ? 'Se borrará el fichero sin seguimiento' : 'Se perderán los cambios sin stage de'
+      const ok = await confirm({
+        title: 'Descartar cambios',
+        message: `${what} ${c.path}. No se puede deshacer.`,
+        commands,
+        action: 'Descartar',
+      })
+      if (ok) await api.discard([c.path])
+    })
+  }
+
+  async function onhunk(i: number, op: HunkOp) {
+    if (!diff) return
+    const d = diff
+    await run(async () => {
+      if (op === 'discard') {
+        const cmd = await api.hunkPlan(d, i, op)
+        const ok = await confirm({
+          title: 'Descartar trozo',
+          message: 'Se eliminará este trozo del fichero en el working tree. No se puede deshacer.',
+          commands: [cmd],
+          action: 'Descartar',
+        })
+        if (!ok) return
+      }
+      await api.applyHunk(d, i, op)
+    })
+  }
+
+  const hunkActions = $derived<HunkAction[]>(
+    selected?.staged
+      ? [{ op: 'unstage', label: 'Unstage trozo' }]
+      : [
+          { op: 'stage', label: 'Stage trozo' },
+          { op: 'discard', label: 'Descartar', danger: true },
+        ],
+  )
+
+  // --- commit box -----------------------------------------------------------
+
+  let saved: { summary: string; body: string } | null = null
+
+  async function toggleAmend() {
+    if (draft.amend) {
+      saved = { summary: draft.summary, body: draft.body }
+      await run(async () => {
+        const msg = await api.lastCommitMessage()
+        const [summary, ...rest] = msg.split('\n')
+        draft.summary = summary
+        draft.body = rest.join('\n').trim()
+      })
+    } else if (saved) {
+      draft.summary = saved.summary
+      draft.body = saved.body
+      saved = null
+    }
+  }
+
+  const stageAllFirst = $derived(status.staged.length === 0 && status.unstaged.length > 0 && !draft.amend)
+  const canCommit = $derived(
+    !busy &&
+      draft.summary.trim() !== '' &&
+      status.conflicted.length === 0 &&
+      (draft.amend || status.staged.length > 0 || stageAllFirst),
+  )
+  const commitLabel = $derived(
+    draft.amend
+      ? 'Amend del último commit'
+      : stageAllFirst
+        ? `Stage de todo y commit (${status.unstaged.length})`
+        : `Commit de ${status.staged.length} fichero${status.staged.length === 1 ? '' : 's'}`,
+  )
+
+  async function doCommit() {
+    if (!canCommit) return
+    await run(async () => {
+      await api.commit(draft.summary, draft.body, draft.amend, stageAllFirst)
+      draft.summary = ''
+      draft.body = ''
+      draft.amend = false
+      saved = null
+    })
+  }
+
+  function commitKeys(e: KeyboardEvent) {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault()
+      doCommit()
+    }
+  }
+
+  const isSel = (c: Change, staged: boolean) =>
+    selected?.staged === staged && selected.change.path === c.path
+</script>
+
+<div class="wt">
+  {#if error}
+    <div class="error">
+      <span>{error}</span>
+      <button onclick={() => (error = '')} title="Cerrar"><Icon name="x" /></button>
+    </div>
+  {/if}
+
+  <div class="lists">
+    {#if status.conflicted.length}
+      <section>
+        <header><h3 class="conflict">Conflictos ({status.conflicted.length})</h3></header>
+        <ul>
+          {#each status.conflicted as c (c.path)}
+            <li><span class="status s-U">U</span><span class="path">{c.path}</span></li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
+
+    <section>
+      <header>
+        <h3>Sin stage ({status.unstaged.length})</h3>
+        {#if status.unstaged.length}
+          <button class="small" disabled={busy} onclick={() => run(api.stageAll)}>Stage de todo</button>
+        {/if}
+      </header>
+      <ul>
+        {#each status.unstaged as c (c.path)}
+          <li class:active={isSel(c, false)}>
+            <button class="file" onclick={() => (sel = { path: c.path, staged: false })}>
+              <span class="status s-{c.status === '?' ? 'A' : c.status}">{c.status === '?' ? 'N' : c.status}</span>
+              <span class="path" title={c.path}>{c.path}</span>
+            </button>
+            <span class="actions">
+              <button class="icon" disabled={busy} title="Descartar cambios" onclick={() => discardFile(c)}>
+                <Icon name="trash" />
+              </button>
+              <button class="small" disabled={busy} onclick={() => run(() => api.stage([c.path]))}>Stage</button>
+            </span>
+          </li>
+        {:else}
+          <li class="none">Nada pendiente</li>
+        {/each}
+      </ul>
+    </section>
+
+    <section>
+      <header>
+        <h3>En stage ({status.staged.length})</h3>
+        {#if status.staged.length}
+          <button class="small" disabled={busy} onclick={() => run(api.unstageAll)}>Unstage de todo</button>
+        {/if}
+      </header>
+      <ul>
+        {#each status.staged as c (c.path)}
+          <li class:active={isSel(c, true)}>
+            <button class="file" onclick={() => (sel = { path: c.path, staged: true })}>
+              <span class="status s-{c.status}">{c.status}</span>
+              <span class="path" title={c.oldPath ? `${c.oldPath} → ${c.path}` : c.path}>
+                {#if c.oldPath}<span class="old">{c.oldPath} →</span>{/if}{c.path}
+              </span>
+            </button>
+            <span class="actions">
+              <button class="small" disabled={busy} onclick={() => run(() => api.unstage([c.path]))}>Unstage</button>
+            </span>
+          </li>
+        {:else}
+          <li class="none">Nada en stage</li>
+        {/each}
+      </ul>
+    </section>
+  </div>
+
+  <div class="diff">
+    {#if selected}
+      <div class="diff-title">
+        <span class="tag">{selected.staged ? 'stage' : 'working tree'}</span>{selected.change.path}
+      </div>
+      {#if diff === null}
+        <p class="dim">Cargando…</p>
+      {:else}
+        <DiffView text={diff} {hunkActions} {onhunk} />
+      {/if}
+    {:else if total === 0}
+      <p class="dim">No hay cambios sin commitear.</p>
+    {/if}
+  </div>
+
+  <form class="commit" onsubmit={(e) => (e.preventDefault(), doCommit())}>
+    <div class="summary-row">
+      <input
+        class="summary"
+        placeholder="Resumen del commit"
+        bind:value={draft.summary}
+        onkeydown={commitKeys}
+        maxlength="200"
+      />
+      <span class="count" class:warn={draft.summary.length > 72}>{draft.summary.length}</span>
+    </div>
+    <textarea placeholder="Descripción (opcional)" rows="3" bind:value={draft.body} onkeydown={commitKeys}></textarea>
+    <div class="commit-row">
+      <label title={hasHead ? '' : 'No hay commits todavía'}>
+        <input type="checkbox" bind:checked={draft.amend} onchange={toggleAmend} disabled={!hasHead} />
+        Amend
+      </label>
+      <span class="hint">Ctrl+Enter</span>
+      <button type="submit" class="primary" disabled={!canCommit}>{commitLabel}</button>
+    </div>
+  </form>
+</div>
+
+<style>
+  .wt {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+  .error {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    padding: 8px 12px;
+    background: color-mix(in srgb, var(--del) 18%, var(--bg-panel));
+    border-bottom: 1px solid var(--del);
+    color: var(--del-fg);
+    font-size: 12px;
+    white-space: pre-wrap;
+    user-select: text;
+  }
+  .error span {
+    flex: 1;
+  }
+  .error button {
+    background: none;
+    border: none;
+    color: inherit;
+    cursor: pointer;
+  }
+  .lists {
+    max-height: 40%;
+    overflow-y: auto;
+    flex-shrink: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  section {
+    padding: 8px 12px 6px;
+  }
+  section header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+  h3 {
+    margin: 0;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--fg-dim);
+    font-weight: 500;
+  }
+  h3.conflict {
+    color: var(--del-fg);
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  li {
+    display: flex;
+    align-items: center;
+    border-radius: 4px;
+  }
+  li:hover {
+    background: var(--bg-hover);
+  }
+  li.active {
+    background: var(--bg-selected);
+  }
+  li.none {
+    color: var(--fg-faint);
+    font-size: 12px;
+    padding: 2px 6px;
+  }
+  li.none:hover {
+    background: none;
+  }
+  .file {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    gap: 8px;
+    padding: 3px 6px;
+    background: none;
+    border: none;
+    color: var(--fg);
+    font-size: 12.5px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .status {
+    width: 14px;
+    font-family: var(--mono);
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .s-A { color: var(--add); }
+  .s-D { color: var(--del); }
+  .s-M { color: var(--mod); }
+  .s-R, .s-C, .s-T { color: var(--accent); }
+  .s-U { color: var(--del); }
+  .path {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .old {
+    color: var(--fg-dim);
+    margin-right: 4px;
+  }
+  .actions {
+    display: flex;
+    gap: 4px;
+    padding-right: 4px;
+    opacity: 0;
+  }
+  li:hover .actions,
+  li.active .actions {
+    opacity: 1;
+  }
+  button.small {
+    font-size: 11px;
+    padding: 1px 8px;
+    border-radius: 3px;
+    border: 1px solid var(--border);
+    background: var(--bg-raised);
+    color: var(--fg);
+    cursor: pointer;
+  }
+  button.small:hover:not(:disabled) {
+    border-color: var(--accent);
+  }
+  button.icon {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 20px;
+    background: none;
+    border: none;
+    border-radius: 3px;
+    color: var(--fg-dim);
+    cursor: pointer;
+  }
+  button.icon:hover:not(:disabled) {
+    color: var(--del-fg);
+    background: color-mix(in srgb, var(--del) 20%, transparent);
+  }
+  button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  .diff {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .diff-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    background: var(--bg-raised);
+    border-bottom: 1px solid var(--border);
+  }
+  .tag {
+    font-family: var(--sans);
+    font-size: 10px;
+    text-transform: uppercase;
+    padding: 0 5px;
+    border-radius: 3px;
+    background: var(--bg-selected);
+    color: var(--fg-dim);
+  }
+  .dim {
+    padding: 12px 14px;
+    color: var(--fg-dim);
+  }
+  .commit {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 12px;
+    border-top: 1px solid var(--border);
+    background: var(--bg-raised);
+    flex-shrink: 0;
+  }
+  .summary-row {
+    position: relative;
+  }
+  input.summary,
+  textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--fg);
+    font: 13px var(--sans);
+    padding: 6px 8px;
+    user-select: text;
+  }
+  input.summary {
+    padding-right: 40px;
+    font-weight: 600;
+  }
+  textarea {
+    resize: vertical;
+    min-height: 44px;
+  }
+  input.summary:focus,
+  textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .count {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 11px;
+    color: var(--fg-faint);
+  }
+  .count.warn {
+    color: var(--mod);
+  }
+  .commit-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+  }
+  .commit-row label {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+  }
+  .hint {
+    color: var(--fg-faint);
+    font-size: 11px;
+    margin-left: auto;
+  }
+  .primary {
+    padding: 6px 14px;
+    border-radius: 4px;
+    border: none;
+    background: var(--accent);
+    color: #0b1220;
+    font-weight: 600;
+    cursor: pointer;
+  }
+</style>

@@ -3,10 +3,34 @@
 import {git} from '../models';
 import {main} from '../models';
 
+export function ApplyHunk(arg1:string,arg2:number,arg3:string):Promise<void>;
+
 export function CommandLog():Promise<Array<git.Event>>;
+
+export function Commit(arg1:string,arg2:string,arg3:boolean,arg4:boolean):Promise<void>;
 
 export function CommitDetail(arg1:string):Promise<git.CommitDetail>;
 
+export function Discard(arg1:Array<string>):Promise<void>;
+
+export function DiscardPlan(arg1:Array<string>):Promise<Array<string>>;
+
 export function FileDiff(arg1:string,arg2:string,arg3:string):Promise<string>;
 
+export function HunkPlan(arg1:string,arg2:number,arg3:string):Promise<string>;
+
+export function LastCommitMessage():Promise<string>;
+
 export function LoadHistory():Promise<main.History>;
+
+export function Stage(arg1:Array<string>):Promise<void>;
+
+export function StageAll():Promise<void>;
+
+export function Status():Promise<git.Status>;
+
+export function Unstage(arg1:Array<string>):Promise<void>;
+
+export function UnstageAll():Promise<void>;
+
+export function WorkingDiff(arg1:git.Change,arg2:boolean):Promise<string>;

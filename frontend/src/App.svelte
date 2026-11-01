@@ -1,24 +1,54 @@
 <script lang="ts">
   import { EventsOn, EventsOff } from '../wailsjs/runtime/runtime'
-  import { loadHistory, type History } from './lib/api'
+  import { loadHistory, status as loadStatus, WIP, type History, type Status } from './lib/api'
   import GraphView from './components/GraphView.svelte'
   import CommitDetail from './components/CommitDetail.svelte'
+  import WorkingTree from './components/WorkingTree.svelte'
+  import ConfirmDialog from './components/ConfirmDialog.svelte'
   import Icon from './components/Icon.svelte'
   import Console from './components/Console.svelte'
 
   let history = $state<History | null>(null)
+  let status = $state<Status | null>(null)
   let error = $state('')
   let selected = $state<string | null>(null)
 
+  const changed = (s: Status | null) => !!s && s.staged.length + s.unstaged.length + s.conflicted.length > 0
+
+  // Fall back to a sensible selection when the current one disappears:
+  // after a commit the WIP row goes away, after a reset a commit may vanish.
+  function fixSelection() {
+    if (!history) return
+    const hasWip = changed(status)
+    if (selected === WIP && hasWip) return
+    if (selected && selected !== WIP && history.commits?.some((c) => c.hash === selected)) return
+    selected = hasWip && !selected ? WIP : history.head.hash || history.commits?.[0]?.hash || (hasWip ? WIP : null)
+  }
+
+  // Responses can arrive out of order when events come in bursts.
+  let seq = 0
   async function refresh() {
+    const id = ++seq
     try {
-      const h = await loadHistory()
+      const [h, s] = await Promise.all([loadHistory(), loadStatus()])
+      if (id !== seq) return
       history = h
+      status = s
       error = ''
-      // Keep the selection across refreshes while the commit still exists.
-      if (!selected || !h.commits?.some((c) => c.hash === selected)) {
-        selected = h.head.hash || h.commits?.[0]?.hash || null
-      }
+      fixSelection()
+    } catch (e) {
+      if (id === seq) error = String(e)
+    }
+  }
+
+  let statusSeq = 0
+  async function refreshStatus() {
+    const id = ++statusSeq
+    try {
+      const s = await loadStatus()
+      if (id !== statusSeq) return
+      status = s
+      fixSelection()
     } catch (e) {
       error = String(e)
     }
@@ -27,8 +57,18 @@
   $effect(() => {
     refresh()
     EventsOn('repo:changed', refresh)
-    return () => EventsOff('repo:changed')
+    EventsOn('worktree:changed', refreshStatus)
+    return () => EventsOff('repo:changed', 'worktree:changed')
   })
+
+  const wip = $derived(
+    status && changed(status)
+      ? {
+          files: new Set([...status.staged, ...status.unstaged, ...status.conflicted].map((c) => c.path)).size,
+          staged: status.staged.length,
+        }
+      : null,
+  )
 
   const branchLabel = $derived(
     history ? history.head.branch || (history.head.hash ? `HEAD separado en ${history.head.hash.slice(0, 7)}` : '') : '',
@@ -50,9 +90,11 @@
     <p class="error">{error}</p>
   {:else if history}
     <div class="panes">
-      <GraphView {history} {selected} onselect={(h) => (selected = h)} />
+      <GraphView {history} {selected} {wip} onselect={(h) => (selected = h)} />
       <aside>
-        {#if selected}
+        {#if selected === WIP && status}
+          <WorkingTree {status} hasHead={!!history.head.hash} />
+        {:else if selected}
           <CommitDetail hash={selected} onselect={(h) => (selected = h)} />
         {/if}
       </aside>
@@ -61,6 +103,7 @@
     <p class="loading">Cargando historial…</p>
   {/if}
   <Console />
+  <ConfirmDialog />
 </main>
 
 <style>

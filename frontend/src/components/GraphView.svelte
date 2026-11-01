@@ -1,13 +1,14 @@
 <script lang="ts">
-  import type { History, Ref } from '../lib/api'
+  import { WIP, type History, type Ref, type Row } from '../lib/api'
   import { laneColor, relativeDate, fullDate, shortHash } from '../lib/format'
   import GraphCell from './GraphCell.svelte'
   import Icon from './Icon.svelte'
 
-  let { history, selected, onselect }: {
+  let { history, selected, onselect, wip }: {
     history: History
     selected: string | null
     onselect: (hash: string) => void
+    wip: { files: number; staged: number } | null // uncommitted changes, if any
   } = $props()
 
   const ROW = 28
@@ -16,7 +17,28 @@
 
   const commits = $derived(history.commits ?? [])
   const rows = $derived(history.rows ?? [])
-  const graphWidth = $derived(Math.min(Math.max(...rows.map((r) => r.width), 1) * LANE + 8, 360))
+  // The WIP row sits right above HEAD, linked to it with a dashed line. Lanes
+  // that enter HEAD's row from above pass straight through it.
+  const headIndex = $derived(commits.findIndex((c) => c.hash === history.head.hash))
+  const wipAt = $derived(wip ? Math.max(headIndex, 0) : -1) // display index
+  const wipRow = $derived.by((): Row | null => {
+    if (!wip) return null
+    const head = headIndex >= 0 ? rows[headIndex] : null
+    const through = (head?.up ?? []).filter((s, k, all) => all.findIndex((o) => o.from === s.from) === k)
+    const used = new Set(through.map((s) => s.from))
+    let col = head?.col ?? 0
+    if (used.has(col)) for (col = 0; used.has(col); col++);
+    const pass = through.map((s) => ({ from: s.from, to: s.from, color: s.color }))
+    return { col, color: head?.color ?? 0, up: pass, down: pass, width: Math.max(col + 1, ...pass.map((s) => s.from + 1)) }
+  })
+  const count = $derived(commits.length + (wip ? 1 : 0))
+  const commitAt = (d: number) => (wipAt >= 0 && d > wipAt ? d - 1 : d)
+  const displayOf = (i: number) => (wipAt >= 0 && i >= wipAt ? i + 1 : i)
+
+  const graphWidth = $derived(
+    // At least wide enough for the "Grafo" column header.
+    Math.max(56, Math.min(Math.max(...rows.map((r) => r.width), wipRow?.width ?? 1, 1) * LANE + 8, 360)),
+  )
 
   interface Badge {
     label: string
@@ -59,8 +81,15 @@
   let scrollTop = $state(0)
   let viewport = $state(600)
   const start = $derived(Math.max(0, Math.floor(scrollTop / ROW) - OVERSCAN))
-  const end = $derived(Math.min(commits.length, Math.ceil((scrollTop + viewport) / ROW) + OVERSCAN))
-  const selectedIndex = $derived(commits.findIndex((c) => c.hash === selected))
+  const end = $derived(Math.min(count, Math.ceil((scrollTop + viewport) / ROW) + OVERSCAN))
+  const selectedIndex = $derived(
+    selected === WIP ? wipAt : displayOf(commits.findIndex((c) => c.hash === selected)),
+  )
+  const visible = $derived(
+    Array.from({ length: Math.max(0, end - start) }, (_, k) => start + k).map((d) =>
+      d === wipAt ? { d, wip: true as const } : { d, wip: false as const, i: commitAt(d) },
+    ),
+  )
 
   function scrollIntoView(i: number) {
     const top = i * ROW
@@ -70,11 +99,11 @@
 
   function onkeydown(e: KeyboardEvent) {
     const step = { ArrowDown: 1, ArrowUp: -1, PageDown: 20, PageUp: -20 }[e.key]
-    if (step === undefined || commits.length === 0) return
+    if (step === undefined || count === 0) return
     e.preventDefault()
-    const i = Math.min(commits.length - 1, Math.max(0, selectedIndex + step))
-    onselect(commits[i].hash)
-    scrollIntoView(i)
+    const d = Math.min(count - 1, Math.max(0, selectedIndex + step))
+    onselect(d === wipAt ? WIP : commits[commitAt(d)].hash)
+    scrollIntoView(d)
   }
 </script>
 
@@ -92,19 +121,51 @@
     role="listbox"
     aria-label="Historial de commits"
   >
-    {#if commits.length === 0}
+    {#if count === 0}
       <p class="empty">Este repositorio aún no tiene commits.</p>
     {/if}
-    <div class="spacer" style="height: {commits.length * ROW}px">
-      {#each commits.slice(start, end) as c, k (c.hash)}
-        {@const i = start + k}
+    <div class="spacer" style="height: {count * ROW}px">
+      {#each visible as item (item.wip ? WIP : commits[item.i].hash)}
+        {#if item.wip && wip && wipRow}
+          <!-- svelte-ignore a11y_click_events_have_key_events (keyboard handled by the listbox) -->
+          <div
+            class="row wip"
+            class:selected={selected === WIP}
+            style="top: {item.d * ROW}px"
+            onclick={() => onselect(WIP)}
+            role="option"
+            aria-selected={selected === WIP}
+            tabindex="-1"
+          >
+            <GraphCell
+              row={wipRow}
+              width={graphWidth}
+              height={ROW}
+              lane={LANE}
+              isHead={false}
+              isMerge={false}
+              wipTo={headIndex >= 0 ? rows[headIndex].col : null}
+            />
+            <span class="desc">
+              <span class="wip-label">// WIP</span>
+              <span class="subject">
+                {wip.files} fichero{wip.files === 1 ? '' : 's'} con cambios{wip.staged
+                  ? ` · ${wip.staged} en stage`
+                  : ''}
+              </span>
+            </span>
+            <span></span><span></span><span></span>
+          </div>
+        {:else if !item.wip}
+        {@const i = item.i}
+        {@const c = commits[i]}
         {@const row = rows[i]}
         <!-- svelte-ignore a11y_click_events_have_key_events (keyboard handled by the listbox) -->
         <div
           class="row"
           class:selected={c.hash === selected}
           class:head={c.hash === history.head.hash}
-          style="top: {i * ROW}px"
+          style="top: {item.d * ROW}px"
           onclick={() => onselect(c.hash)}
           role="option"
           aria-selected={c.hash === selected}
@@ -117,6 +178,7 @@
             lane={LANE}
             isHead={c.hash === history.head.hash}
             isMerge={c.parents.length > 1}
+            wipAbove={!!wip && i === headIndex}
           />
           <span class="desc">
             {#each badges.get(c.hash) ?? [] as b}
@@ -136,6 +198,7 @@
           <span class="date" title={fullDate(c.authorTime)}>{relativeDate(c.authorTime)}</span>
           <span class="hash">{shortHash(c.hash)}</span>
         </div>
+        {/if}
       {/each}
     </div>
   </div>
@@ -250,6 +313,15 @@
   .cloud {
     display: inline-flex;
     opacity: 0.7;
+  }
+  .row.wip .subject {
+    font-style: italic;
+    color: var(--fg-dim);
+  }
+  .wip-label {
+    font-family: var(--mono);
+    font-weight: 700;
+    color: var(--mod);
   }
   .empty {
     padding: 24px;

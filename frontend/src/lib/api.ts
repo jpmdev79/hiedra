@@ -76,3 +76,33 @@ export interface CommandEvent {
 }
 
 export const commandLog = () => App.CommandLog() as unknown as Promise<CommandEvent[]>
+
+export interface Change {
+  path: string
+  oldPath?: string
+  status: string // A M D R C T U ?
+}
+
+export interface Status {
+  staged: Change[]
+  unstaged: Change[]
+  conflicted: Change[]
+}
+
+export type HunkOp = 'stage' | 'unstage' | 'discard'
+
+export const status = () => App.Status() as unknown as Promise<Status>
+export const workingDiff = (c: Change, staged: boolean) => App.WorkingDiff(c as any, staged)
+export const stage = (paths: string[]) => App.Stage(paths)
+export const stageAll = () => App.StageAll()
+export const unstage = (paths: string[]) => App.Unstage(paths)
+export const unstageAll = () => App.UnstageAll()
+export const discardPlan = (paths: string[]) => App.DiscardPlan(paths)
+export const discard = (paths: string[]) => App.Discard(paths)
+export const hunkPlan = (diff: string, hunk: number, op: HunkOp) => App.HunkPlan(diff, hunk, op)
+export const applyHunk = (diff: string, hunk: number, op: HunkOp) => App.ApplyHunk(diff, hunk, op)
+export const commit = (summary: string, body: string, amend: boolean, stageAllFirst: boolean) =>
+  App.Commit(summary, body, amend, stageAllFirst)
+export const lastCommitMessage = () => App.LastCommitMessage()
+
+export const WIP = '__wip__'

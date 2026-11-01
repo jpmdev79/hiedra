@@ -2,14 +2,18 @@
   import type { Row } from '../lib/api'
   import { laneColor } from '../lib/format'
 
-  let { row, width, height, lane, isHead, isMerge }: {
+  let { row, width, height, lane, isHead, isMerge, wipAbove = false, wipTo }: {
     row: Row
     width: number
     height: number
     lane: number
     isHead: boolean
     isMerge: boolean
+    wipAbove?: boolean // HEAD row: draw the dashed link coming from the WIP row
+    wipTo?: number | null // WIP row: HEAD's column below, or null without commits
   } = $props()
+
+  const isWip = $derived(wipTo !== undefined)
 
   const x = (col: number) => lane / 2 + col * lane
   const mid = $derived(height / 2)
@@ -30,10 +34,18 @@
   {#each row.down ?? [] as s}
     <path d={path(s.from, s.to, mid, height)} stroke={laneColor(s.color)} />
   {/each}
+  {#if wipAbove}
+    <path d={path(row.col, row.col, 0, mid)} stroke={laneColor(row.color)} class="dashed" />
+  {/if}
+  {#if isWip && wipTo !== null && wipTo !== undefined}
+    <path d={path(row.col, wipTo, mid, height)} stroke={laneColor(row.color)} class="dashed" />
+  {/if}
   {#if isHead}
     <circle cx={x(row.col)} cy={mid} r="8" class="head-ring" stroke={laneColor(row.color)} />
   {/if}
-  {#if isMerge}
+  {#if isWip}
+    <circle cx={x(row.col)} cy={mid} r="5.5" class="wip" stroke={laneColor(row.color)} />
+  {:else if isMerge}
     <circle cx={x(row.col)} cy={mid} r="4" class="merge" stroke={laneColor(row.color)} />
   {:else}
     <circle cx={x(row.col)} cy={mid} r="5.5" fill={laneColor(row.color)} class="node" />
@@ -56,6 +68,14 @@
   .merge {
     fill: var(--bg);
     stroke-width: 2.5;
+  }
+  .dashed {
+    stroke-dasharray: 3 3;
+  }
+  .wip {
+    fill: var(--bg);
+    stroke-width: 2;
+    stroke-dasharray: 3 2;
   }
   .head-ring {
     fill: none;

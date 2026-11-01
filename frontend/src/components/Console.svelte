@@ -129,7 +129,9 @@
         </p>
       {/if}
       {#each visible as c (c.id)}
-        {@const [head, rest] = split(c.command)}
+        {@const firstLine = c.command.split('\n', 1)[0]}
+        {@const extra = c.command.split('\n').length - 2}
+        {@const [head, rest] = split(firstLine)}
         <div class="entry" class:read={!c.write} class:failed={!!c.error}>
           <button class="line" onclick={() => toggle(c.id)} title="Ver salida">
             <span class="status">
@@ -138,7 +140,11 @@
               {:else}<Icon name="check" />{/if}
             </span>
             <span class="time">{time(c.start)}</span>
-            <span class="cmd"><span class="sub">{head}</span>{rest}</span>
+            <span class="cmd"
+              ><span class="sub">{head}</span>{rest}{#if extra > 0}<span class="stdin"
+                  >parche {extra} línea{extra === 1 ? '' : 's'}</span
+                >{/if}</span
+            >
             <span class="dur">{c.running ? '…' : duration(c.durationMs)}</span>
             <span
               class="copy"
@@ -152,6 +158,7 @@
             </span>
           </button>
           {#if expanded.has(c.id)}
+            {#if extra > 0}<pre class="output stdin-full">{c.command}</pre>{/if}
             <pre class="output">{#if c.error}<span class="error">{c.error}{c.exitCode > 0 ? ` (exit ${c.exitCode})` : ''}</span>
 {/if}{printable(c.output) || (c.running ? 'En ejecución…' : '(sin salida)')}</pre>
           {/if}
@@ -292,6 +299,18 @@
   }
   .entry:not(.read) .sub {
     color: var(--accent);
+  }
+  .stdin {
+    margin-left: 8px;
+    padding: 0 6px;
+    border-radius: 3px;
+    background: var(--bg-selected);
+    color: var(--fg-dim);
+    font-family: var(--sans);
+    font-size: 10.5px;
+  }
+  .stdin-full {
+    color: var(--fg);
   }
   .copy {
     display: flex;

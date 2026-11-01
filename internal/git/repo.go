@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -41,7 +42,7 @@ const maxEventOutput = 16 << 10
 
 // Open resolves path to the enclosing repository.
 func Open(ctx context.Context, path string) (*Repo, error) {
-	res := run(ctx, path, []string{"rev-parse", "--show-toplevel", "--absolute-git-dir"})
+	res := run(ctx, path, []string{"rev-parse", "--show-toplevel", "--absolute-git-dir"}, "")
 	if res.err != nil {
 		return nil, fmt.Errorf("%s is not a git repository: %w", path, res.err)
 	}
@@ -56,27 +57,66 @@ func Open(ctx context.Context, path string) (*Repo, error) {
 // may be called concurrently.
 func (r *Repo) Observe(fn func(Event)) { r.observer = fn }
 
+// Cmd is one git invocation: arguments after "git", optional stdin, and
+// non-zero exit codes that still mean success (e.g. 1 for `diff --no-index`).
+type Cmd struct {
+	Args   []string
+	Stdin  string
+	OkExit []int
+}
+
+// String renders the command for display; stdin becomes a quoted heredoc so
+// the text can be pasted into a shell as-is.
+func (c Cmd) String() string {
+	s := Command(c.Args...)
+	if c.Stdin == "" {
+		return s
+	}
+	delim := "PATCH"
+	for i := 2; strings.Contains("\n"+c.Stdin, "\n"+delim+"\n"); i++ {
+		delim = fmt.Sprintf("PATCH%d", i)
+	}
+	body := c.Stdin
+	if !strings.HasSuffix(body, "\n") {
+		body += "\n"
+	}
+	return s + " <<'" + delim + "'\n" + body + delim
+}
+
 // read runs a query that doesn't change the repository.
 func (r *Repo) read(ctx context.Context, args ...string) ([]byte, error) {
-	return r.exec(ctx, false, args)
+	return r.exec(ctx, false, Cmd{Args: args})
 }
 
 // write runs a command that changes the repository, index or working tree.
 func (r *Repo) write(ctx context.Context, args ...string) ([]byte, error) {
-	return r.exec(ctx, true, args)
+	return r.exec(ctx, true, Cmd{Args: args})
 }
 
-func (r *Repo) exec(ctx context.Context, write bool, args []string) ([]byte, error) {
+// Run executes write commands in order, stopping at the first failure.
+func (r *Repo) Run(ctx context.Context, cmds ...Cmd) error {
+	for _, c := range cmds {
+		if _, err := r.exec(ctx, true, c); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (r *Repo) exec(ctx context.Context, write bool, c Cmd) ([]byte, error) {
 	ev := Event{
 		ID:      r.nextID.Add(1),
-		Command: Command(args...),
+		Command: c.String(),
 		Write:   write,
 		Start:   time.Now().UnixMilli(),
 		Running: true,
 	}
 	r.emit(ev)
 
-	res := run(ctx, r.Root, args)
+	res := run(ctx, r.Root, c.Args, c.Stdin)
+	if res.err != nil && slices.Contains(c.OkExit, res.exitCode) {
+		res.err = nil
+	}
 
 	ev.Running = false
 	ev.DurationMs = time.Now().UnixMilli() - ev.Start
@@ -101,9 +141,12 @@ type result struct {
 	err            error
 }
 
-func run(ctx context.Context, dir string, args []string) result {
+func run(ctx context.Context, dir string, args []string, stdin string) result {
 	cmd := exec.CommandContext(ctx, "git", append([]string{"-C", dir, "--no-pager"}, args...)...)
 	cmd.Env = append(cmd.Environ(), "LC_ALL=C", "GIT_OPTIONAL_LOCKS=0", "GIT_TERMINAL_PROMPT=0")
+	if stdin != "" {
+		cmd.Stdin = strings.NewReader(stdin)
+	}
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
