@@ -130,6 +130,48 @@ export namespace git {
 		    return a;
 		}
 	}
+	export class ConfigChange {
+	    op: string;
+	    scope?: string;
+	    key?: string;
+	    value?: string;
+	    name?: string;
+	    newName?: string;
+	    url?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new ConfigChange(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.op = source["op"];
+	        this.scope = source["scope"];
+	        this.key = source["key"];
+	        this.value = source["value"];
+	        this.name = source["name"];
+	        this.newName = source["newName"];
+	        this.url = source["url"];
+	    }
+	}
+	export class ConfigEntry {
+	    scope: string;
+	    origin: string;
+	    key: string;
+	    value: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new ConfigEntry(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.scope = source["scope"];
+	        this.origin = source["origin"];
+	        this.key = source["key"];
+	        this.value = source["value"];
+	    }
+	}
 	export class Segment {
 	    conflict: boolean;
 	    text?: string;

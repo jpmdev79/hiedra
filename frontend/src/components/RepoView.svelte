@@ -16,6 +16,7 @@
   import { untrack } from 'svelte'
   import { prefs, setSize } from '../lib/prefs.svelte'
   import Splitter from './Splitter.svelte'
+  import Settings from './Settings.svelte'
 
   // Mounted once per active tab; id is the tab (repository root).
   let { id }: { id: string } = $props()
@@ -29,6 +30,7 @@
     selections[id] = selected
   })
   let resolving = $state<string | null>(null) // file open in the merge editor
+  let settingsOpen = $state(false)
 
   const changed = (s: Status | null) => !!s && s.staged.length + s.unstaged.length + s.conflicted.length > 0
 
@@ -151,6 +153,7 @@
         </button>
       </div>
     {/if}
+    <button class="refresh" onclick={() => (settingsOpen = true)} title="Configuración de git"><Icon name="gear" /></button>
     <button class="refresh" onclick={refresh} title="Refrescar"><Icon name="refresh" /></button>
   </header>
 
@@ -192,6 +195,9 @@
           <CommitDetail hash={selected} onselect={(h) => (selected = h)} />
         {/if}
       </aside>
+      {#if settingsOpen}
+        <Settings onclose={() => ((settingsOpen = false), refresh())} />
+      {/if}
       {#if resolving}
         <MergeEditor path={resolving} op={history.op} onclose={() => (resolving = null)} />
       {/if}

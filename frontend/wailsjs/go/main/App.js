@@ -10,6 +10,10 @@ export function AbortPlan(arg1) {
   return window['go']['main']['App']['AbortPlan'](arg1);
 }
 
+export function ApplyConfig(arg1, arg2) {
+  return window['go']['main']['App']['ApplyConfig'](arg1, arg2);
+}
+
 export function ApplyHunk(arg1, arg2, arg3, arg4) {
   return window['go']['main']['App']['ApplyHunk'](arg1, arg2, arg3, arg4);
 }
@@ -40,6 +44,14 @@ export function Commit(arg1, arg2, arg3, arg4, arg5) {
 
 export function CommitDetail(arg1, arg2) {
   return window['go']['main']['App']['CommitDetail'](arg1, arg2);
+}
+
+export function Config(arg1) {
+  return window['go']['main']['App']['Config'](arg1);
+}
+
+export function ConfigPlan(arg1, arg2) {
+  return window['go']['main']['App']['ConfigPlan'](arg1, arg2);
 }
 
 export function ConflictFor(arg1, arg2) {

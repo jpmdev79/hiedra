@@ -7,6 +7,8 @@ export function Abort(arg1:string):Promise<void>;
 
 export function AbortPlan(arg1:string):Promise<string>;
 
+export function ApplyConfig(arg1:string,arg2:Array<git.ConfigChange>):Promise<void>;
+
 export function ApplyHunk(arg1:string,arg2:string,arg3:number,arg4:string):Promise<void>;
 
 export function Checkout(arg1:string,arg2:string):Promise<void>;
@@ -22,6 +24,10 @@ export function CommandLog(arg1:string):Promise<Array<git.Event>>;
 export function Commit(arg1:string,arg2:string,arg3:string,arg4:boolean,arg5:boolean):Promise<void>;
 
 export function CommitDetail(arg1:string,arg2:string):Promise<git.CommitDetail>;
+
+export function Config(arg1:string):Promise<Array<git.ConfigEntry>>;
+
+export function ConfigPlan(arg1:string,arg2:Array<git.ConfigChange>):Promise<Array<string>>;
 
 export function ConflictFor(arg1:string,arg2:string):Promise<git.Conflict>;
 

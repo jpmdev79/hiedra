@@ -23,6 +23,16 @@ func (a *App) AbortPlan(id string) (r0 string) {
 	return s.AbortPlan()
 }
 
+// ApplyConfig forwards to Session.ApplyConfig on tab id.
+func (a *App) ApplyConfig(id string, changes []git.ConfigChange) (r0 error) {
+	s, err := a.session(id)
+	if err != nil {
+		r0 = err
+		return
+	}
+	return s.ApplyConfig(changes)
+}
+
 // ApplyHunk forwards to Session.ApplyHunk on tab id.
 func (a *App) ApplyHunk(id string, diff string, hunk int, op string) (r0 error) {
 	s, err := a.session(id)
@@ -90,6 +100,26 @@ func (a *App) CommitDetail(id string, hash string) (r0 *git.CommitDetail, r1 err
 		return
 	}
 	return s.CommitDetail(hash)
+}
+
+// Config forwards to Session.Config on tab id.
+func (a *App) Config(id string) (r0 []git.ConfigEntry, r1 error) {
+	s, err := a.session(id)
+	if err != nil {
+		r1 = err
+		return
+	}
+	return s.Config()
+}
+
+// ConfigPlan forwards to Session.ConfigPlan on tab id.
+func (a *App) ConfigPlan(id string, changes []git.ConfigChange) (r0 []string, r1 error) {
+	s, err := a.session(id)
+	if err != nil {
+		r1 = err
+		return
+	}
+	return s.ConfigPlan(changes)
 }
 
 // ConflictFor forwards to Session.ConflictFor on tab id.

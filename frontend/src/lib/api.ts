@@ -207,3 +207,24 @@ export const deleteTagPlan = (name: string) => App.DeleteTagPlan(cur(), name)
 export const deleteTag = (name: string) => App.DeleteTag(cur(), name)
 export const pushTagPlan = (remote: string, name: string) => App.PushTagPlan(cur(), remote, name)
 export const pushTag = (remote: string, name: string) => App.PushTag(cur(), remote, name)
+
+export interface ConfigEntry {
+  scope: string // system, global, local, worktree, command
+  origin: string
+  key: string
+  value: string
+}
+
+export interface ConfigChange {
+  op: 'set' | 'unset' | 'remote-add' | 'remote-rename' | 'remote-remove' | 'remote-url'
+  scope?: string
+  key?: string
+  value?: string
+  name?: string
+  newName?: string
+  url?: string
+}
+
+export const config = () => App.Config(cur()) as unknown as Promise<ConfigEntry[]>
+export const configPlan = (changes: ConfigChange[]) => App.ConfigPlan(cur(), changes as any)
+export const applyConfig = (changes: ConfigChange[]) => App.ApplyConfig(cur(), changes as any)
