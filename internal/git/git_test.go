@@ -74,7 +74,7 @@ func TestRealRepo(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if log, err := r.Log(ctx); err != nil || len(log) != 0 {
+	if log, err := r.Log(ctx, false); err != nil || len(log) != 0 {
 		t.Fatalf("empty repo log = %v, %v", log, err)
 	}
 
@@ -91,7 +91,7 @@ func TestRealRepo(t *testing.T) {
 	sh("merge", "-q", "--no-ff", "-m", "merge feature", "feature")
 	sh("tag", "-a", "v1", "-m", "release")
 
-	log, err := r.Log(ctx)
+	log, err := r.Log(ctx, false)
 	if err != nil {
 		t.Fatal(err)
 	}

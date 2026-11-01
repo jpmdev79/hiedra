@@ -110,8 +110,8 @@ export function LastCommitMessage(arg1) {
   return window['go']['main']['App']['LastCommitMessage'](arg1);
 }
 
-export function LoadHistory(arg1) {
-  return window['go']['main']['App']['LoadHistory'](arg1);
+export function LoadHistory(arg1, arg2) {
+  return window['go']['main']['App']['LoadHistory'](arg1, arg2);
 }
 
 export function MarkResolved(arg1, arg2) {

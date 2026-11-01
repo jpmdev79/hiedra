@@ -75,9 +75,10 @@ func (s *Session) close() {
 	}
 }
 
-// LoadHistory reads the full commit graph.
-func (s *Session) LoadHistory() (*History, error) {
-	commits, err := s.repo.Log(s.ctx)
+// LoadHistory reads the commit graph; hideRemotes leaves out commits only
+// reachable from remote-tracking branches.
+func (s *Session) LoadHistory(hideRemotes bool) (*History, error) {
+	commits, err := s.repo.Log(s.ctx, hideRemotes)
 	if err != nil {
 		return nil, err
 	}

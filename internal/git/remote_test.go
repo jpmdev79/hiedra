@@ -96,3 +96,23 @@ func TestPushCmdRendering(t *testing.T) {
 		t.Errorf("got %q", s)
 	}
 }
+
+func TestLogHideRemotes(t *testing.T) {
+	ctx := context.Background()
+	r, write, git := newTestRepo(t)
+	write("a.txt", "a\n")
+	must(t, r.Run(ctx, StageAllCmd(), CommitCmd("local", "", false)))
+	// A commit that only a remote-tracking ref points at.
+	git("checkout", "-qb", "tmp")
+	write("b.txt", "b\n")
+	must(t, r.Run(ctx, StageAllCmd(), CommitCmd("remote only", "", false)))
+	git("update-ref", "refs/remotes/origin/feature", "HEAD")
+	git("checkout", "-q", "main")
+	git("branch", "-qD", "tmp")
+
+	all, _ := r.Log(ctx, false)
+	local, _ := r.Log(ctx, true)
+	if len(all) != 2 || len(local) != 1 || local[0].Subject != "local" {
+		t.Fatalf("all=%d local=%+v", len(all), local)
+	}
+}

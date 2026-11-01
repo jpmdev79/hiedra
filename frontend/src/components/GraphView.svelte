@@ -5,6 +5,7 @@
   import Icon from './Icon.svelte'
   import { openMenu } from '../lib/menu.svelte'
   import { rowItems } from '../lib/menus'
+  import { prefs, setHideRemotes } from '../lib/prefs.svelte'
 
   let { history, selected, onselect, wip }: {
     history: History
@@ -67,6 +68,7 @@
       add(history.head.hash, { label: 'HEAD', kind: 'head', current: true, remote: false })
     }
     for (const r of refs) {
+      if (r.kind === 'remote' && prefs.hideRemotes) continue
       if (r.kind === 'remote' && localAt.has(`${r.target} ${r.name.replace(/^[^/]+\//, '')}`)) continue
       add(r.target, {
         label: r.name,
@@ -108,6 +110,90 @@
     if (scroller && i >= 0) scrollIntoView(i, true)
   })
 
+  // --- search: highlight matches and jump between them ----------------------
+
+  let searchOpen = $state(false)
+  let query = $state('')
+  let searchInput = $state<HTMLInputElement>()
+  const q = $derived(query.trim().toLowerCase())
+
+  const refNames = $derived.by(() => {
+    const m = new Map<string, string[]>()
+    for (const r of history.refs ?? []) m.set(r.target, [...(m.get(r.target) ?? []), r.name.toLowerCase()])
+    return m
+  })
+
+  // Commit indices matching the query: subject, author, hash prefix or ref.
+  const matches = $derived.by(() => {
+    if (!q) return [] as number[]
+    const out: number[] = []
+    commits.forEach((c, i) => {
+      if (
+        c.subject.toLowerCase().includes(q) ||
+        c.authorName.toLowerCase().includes(q) ||
+        c.authorEmail.toLowerCase().includes(q) ||
+        c.hash.startsWith(q) ||
+        refNames.get(c.hash)?.some((n) => n.includes(q))
+      )
+        out.push(i)
+    })
+    return out
+  })
+  const matchSet = $derived(new Set(matches))
+  const matchPos = $derived(matches.indexOf(commits.findIndex((c) => c.hash === selected)))
+
+  function jump(dir: 1 | -1) {
+    if (!matches.length) return
+    const cur = commits.findIndex((c) => c.hash === selected)
+    let next: number
+    if (dir === 1) next = matches.find((i) => i > cur) ?? matches[0]
+    else next = [...matches].reverse().find((i) => i < cur) ?? matches[matches.length - 1]
+    onselect(commits[next].hash)
+  }
+
+  function openSearch() {
+    searchOpen = true
+    queueMicrotask(() => searchInput?.select())
+  }
+
+  function closeSearch() {
+    searchOpen = false
+    query = ''
+    scroller?.focus()
+  }
+
+  function searchKeys(e: KeyboardEvent) {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      jump(e.shiftKey ? -1 : 1)
+    } else if (e.key === 'Escape') {
+      e.preventDefault()
+      closeSearch()
+    }
+  }
+
+  function globalKeys(e: KeyboardEvent) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+      e.preventDefault()
+      openSearch()
+    }
+  }
+
+  // Splits text around case-insensitive occurrences of the query.
+  function parts(text: string): { t: string; hit: boolean }[] {
+    if (!q) return [{ t: text, hit: false }]
+    const out: { t: string; hit: boolean }[] = []
+    const lower = text.toLowerCase()
+    let i = 0
+    for (let j = lower.indexOf(q); j >= 0; j = lower.indexOf(q, j + q.length)) {
+      if (j > i) out.push({ t: text.slice(i, j), hit: false })
+      out.push({ t: text.slice(j, j + q.length), hit: true })
+      i = j + q.length
+    }
+    if (i < text.length) out.push({ t: text.slice(i), hit: false })
+    return out
+  }
+
   function onkeydown(e: KeyboardEvent) {
     const step = { ArrowDown: 1, ArrowUp: -1, PageDown: 20, PageUp: -20 }[e.key]
     if (step === undefined || count === 0) return
@@ -118,7 +204,35 @@
   }
 </script>
 
+<svelte:window onkeydown={globalKeys} />
+
 <div class="graph" style="--graph-w: {graphWidth}px">
+  <div class="toolbar">
+    {#if searchOpen}
+      <div class="search">
+        <Icon name="search" />
+        <input
+          bind:this={searchInput}
+          bind:value={query}
+          onkeydown={searchKeys}
+          placeholder="Buscar mensaje, autor, hash o rama"
+          spellcheck="false"
+        />
+        <span class="hits">
+          {#if q}{matches.length ? `${matchPos >= 0 ? matchPos + 1 : '–'} de ${matches.length}` : 'Sin resultados'}{/if}
+        </span>
+        <button title="Anterior (Shift+Enter)" disabled={!matches.length} onclick={() => jump(-1)}><Icon name="up" /></button>
+        <button title="Siguiente (Enter)" disabled={!matches.length} onclick={() => jump(1)}><Icon name="down" /></button>
+        <button title="Cerrar (Esc)" onclick={closeSearch}><Icon name="x" /></button>
+      </div>
+    {:else}
+      <button class="open-search" onclick={openSearch} title="Buscar (Ctrl+F)"><Icon name="search" /> Buscar</button>
+    {/if}
+    <label class="toggle" title="Quita del grafo las ramas origin/* y los commits que solo están en ellas">
+      <input type="checkbox" checked={prefs.hideRemotes} onchange={(e) => setHideRemotes(e.currentTarget.checked)} />
+      Ocultar remotas
+    </label>
+  </div>
   <div class="header">
     <span>Grafo</span><span>Descripción</span><span>Autor</span><span>Fecha</span><span>Commit</span>
   </div>
@@ -176,6 +290,8 @@
           class="row"
           class:selected={c.hash === selected}
           class:head={c.hash === history.head.hash}
+          class:match={matchSet.has(i)}
+          class:dim={q !== '' && !matchSet.has(i)}
           style="top: {item.d * ROW}px"
           onclick={() => onselect(c.hash)}
           oncontextmenu={(e) => (onselect(c.hash), openMenu(e, rowItems(history, c.hash)))}
@@ -204,7 +320,7 @@
                 {#if b.kind === 'tag'}<Icon name="tag" />{/if}{b.label}{#if b.remote}<span class="cloud" title="Sincronizada con remoto"><Icon name="cloud" /></span>{/if}
               </span>
             {/each}
-            <span class="subject">{c.subject}</span>
+            <span class="subject">{#each parts(c.subject) as p}{#if p.hit}<mark>{p.t}</mark>{:else}{p.t}{/if}{/each}</span>
           </span>
           <span class="author" title={c.authorEmail}>{c.authorName}</span>
           <span class="date" title={fullDate(c.authorTime)}>{relativeDate(c.authorTime)}</span>
@@ -223,6 +339,95 @@
     height: 100%;
     min-width: 0;
     --cols: var(--graph-w) minmax(0, 1fr) 150px 120px 70px;
+  }
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 32px;
+    padding: 0 8px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-panel);
+    flex-shrink: 0;
+  }
+  .open-search {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 22px;
+    padding: 0 8px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--fg-dim);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .search {
+    flex: 1;
+    max-width: 520px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
+    padding: 0 4px 0 8px;
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--fg-dim);
+  }
+  .search input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: none;
+    color: var(--fg);
+    font-size: 12.5px;
+    outline: none;
+    user-select: text;
+  }
+  .hits {
+    font-size: 11px;
+    color: var(--fg-dim);
+    white-space: nowrap;
+  }
+  .search button {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border: none;
+    border-radius: 3px;
+    background: none;
+    color: var(--fg-dim);
+    cursor: pointer;
+  }
+  .search button:hover:not(:disabled) {
+    background: var(--bg-hover);
+    color: var(--fg);
+  }
+  .search button:disabled {
+    opacity: 0.4;
+  }
+  .toggle {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--fg-dim);
+    cursor: pointer;
+  }
+  .row.dim {
+    opacity: 0.45;
+  }
+  .row.match {
+    box-shadow: inset 3px 0 0 var(--mod);
+  }
+  mark {
+    background: color-mix(in srgb, var(--mod) 45%, transparent);
+    color: var(--fg);
+    border-radius: 2px;
   }
   .header,
   .row {

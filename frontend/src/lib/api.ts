@@ -96,7 +96,7 @@ export interface CommitDetail extends Commit {
   files: FileChange[] | null
 }
 
-export const loadHistory = () => App.LoadHistory(cur()) as unknown as Promise<History>
+export const loadHistory = (hideRemotes: boolean) => App.LoadHistory(cur(), hideRemotes) as unknown as Promise<History>
 export const commitDetail = (hash: string) => App.CommitDetail(cur(), hash) as unknown as Promise<CommitDetail>
 export const fileDiff = (hash: string, path: string, oldPath = '') => App.FileDiff(cur(), hash, path, oldPath)
 

@@ -14,6 +14,7 @@
 
   import { selections } from '../lib/tabs.svelte'
   import { untrack } from 'svelte'
+  import { prefs } from '../lib/prefs.svelte'
 
   // Mounted once per active tab; id is the tab (repository root).
   let { id }: { id: string } = $props()
@@ -47,7 +48,7 @@
   async function refresh() {
     const id = ++seq
     try {
-      const [h, s] = await Promise.all([loadHistory(), loadStatus()])
+      const [h, s] = await Promise.all([loadHistory(prefs.hideRemotes), loadStatus()])
       if (id !== seq) return
       // A merge/rebase that just stopped on conflicts: show the WIP panel.
       const opStarted = h.op.kind !== '' && history?.op.kind !== h.op.kind

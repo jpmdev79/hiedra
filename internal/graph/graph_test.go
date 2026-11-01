@@ -135,7 +135,7 @@ func TestRealRepo(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	commits, err := repo.Log(ctx)
+	commits, err := repo.Log(ctx, false)
 	if err != nil {
 		t.Fatal(err)
 	}

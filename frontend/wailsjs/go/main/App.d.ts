@@ -57,7 +57,7 @@ export function HunkPlan(arg1:string,arg2:string,arg3:number,arg4:string):Promis
 
 export function LastCommitMessage(arg1:string):Promise<string>;
 
-export function LoadHistory(arg1:string):Promise<main.History>;
+export function LoadHistory(arg1:string,arg2:boolean):Promise<main.History>;
 
 export function MarkResolved(arg1:string,arg2:Array<string>):Promise<void>;
 

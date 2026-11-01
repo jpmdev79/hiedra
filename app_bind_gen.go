@@ -240,13 +240,13 @@ func (a *App) LastCommitMessage(id string) (r0 string, r1 error) {
 }
 
 // LoadHistory forwards to Session.LoadHistory on tab id.
-func (a *App) LoadHistory(id string) (r0 *History, r1 error) {
+func (a *App) LoadHistory(id string, hideRemotes bool) (r0 *History, r1 error) {
 	s, err := a.session(id)
 	if err != nil {
 		r1 = err
 		return
 	}
-	return s.LoadHistory()
+	return s.LoadHistory(hideRemotes)
 }
 
 // MarkResolved forwards to Session.MarkResolved on tab id.

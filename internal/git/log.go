@@ -45,11 +45,16 @@ const (
 	recordSep = "\x1e"
 )
 
-// Log returns every commit reachable from any branch, remote or tag,
-// children always before their parents.
-func (r *Repo) Log(ctx context.Context) ([]Commit, error) {
+// Log returns every commit reachable from any branch, tag or (unless
+// hideRemotes) remote-tracking branch, children always before parents.
+func (r *Repo) Log(ctx context.Context, hideRemotes bool) ([]Commit, error) {
 	format := strings.Join([]string{"%H", "%P", "%an", "%ae", "%at", "%s"}, fieldSep) + recordSep
-	out, err := r.read(ctx, "log", "--exclude=refs/stash", "--all", "--topo-order", "--format="+format)
+	args := []string{"log", "--exclude=refs/stash"}
+	if hideRemotes {
+		args = append(args, "--exclude=refs/remotes/*")
+	}
+	args = append(args, "--all", "--topo-order", "--format="+format)
+	out, err := r.read(ctx, args...)
 	if err != nil {
 		// A freshly initialised repo has no commits; that is not an error for us.
 		if strings.Contains(err.Error(), "does not have any commits") {
