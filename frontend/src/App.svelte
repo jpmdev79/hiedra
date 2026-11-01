@@ -12,6 +12,8 @@
   import Toasts from './components/Toasts.svelte'
   import ContextMenu from './components/ContextMenu.svelte'
   import * as act from './lib/actions'
+  import { remote, fetchAll, pull, push } from './lib/remote.svelte'
+  import { relativeDate } from './lib/format'
 
   let history = $state<History | null>(null)
   let status = $state<Status | null>(null)
@@ -89,6 +91,8 @@
     revert: 'Revert',
   }
   const conflictCount = $derived(status?.conflicted.length ?? 0)
+  const cur = $derived(history?.branches?.find((b) => b.current))
+  const hasRemotes = $derived(!!history?.remotes?.length)
 
   const branchLabel = $derived(
     history ? history.head.branch || (history.head.hash ? `HEAD separado en ${history.head.hash.slice(0, 7)}` : '') : '',
@@ -102,6 +106,33 @@
       <span class="repo" title={history.root}>{history.name}</span>
       {#if branchLabel}<span class="branch"><Icon name="branch" />{branchLabel}</span>{/if}
       <span class="count">{history.commits?.length ?? 0} commits</span>
+    {/if}
+    {#if history}
+      <div class="remote-tools">
+        <span class="fetched" title="Los contadores ↑↓ reflejan el estado del remoto en el último fetch">
+          {history.lastFetch ? `fetch ${relativeDate(history.lastFetch)}` : hasRemotes ? 'sin fetch aún' : 'sin remotos'}
+        </span>
+        <button disabled={!!remote.busy || !hasRemotes} onclick={fetchAll} title="Descargar novedades de los remotos">
+          {#if remote.busy === 'fetch'}<span class="spin"></span>{:else}<Icon name="fetch" />{/if} Fetch
+        </button>
+        <button
+          disabled={!!remote.busy || !cur?.upstream}
+          onclick={() => pull(history!)}
+          title={cur?.upstream ? `Traer e integrar ${cur.upstream}` : 'La rama actual no tiene rama remota'}
+        >
+          {#if remote.busy === 'pull'}<span class="spin"></span>{:else}<Icon name="down" />{/if} Pull
+          {#if cur?.behind}<span class="count-badge">{cur.behind}</span>{/if}
+        </button>
+        <button
+          disabled={!!remote.busy || !cur || !hasRemotes}
+          onclick={() => push(history!)}
+          title={cur?.upstream ? `Subir a ${cur.upstream}` : 'Publicar la rama en un remoto'}
+        >
+          {#if remote.busy === 'push'}<span class="spin"></span>{:else}<Icon name="up" />{/if}
+          {cur && !cur.upstream ? 'Publicar' : 'Push'}
+          {#if cur?.ahead}<span class="count-badge">{cur.ahead}</span>{/if}
+        </button>
+      </div>
     {/if}
     <button class="refresh" onclick={refresh} title="Refrescar"><Icon name="refresh" /></button>
   </header>
@@ -192,8 +223,59 @@
     font-size: 12px;
     color: var(--fg-dim);
   }
-  .refresh {
+  .remote-tools {
     margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .remote-tools button {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    height: 26px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--fg);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .remote-tools button:hover:not(:disabled) {
+    border-color: var(--accent);
+  }
+  .remote-tools button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .fetched {
+    font-size: 11px;
+    color: var(--fg-faint);
+    margin-right: 4px;
+  }
+  .count-badge {
+    font-size: 10.5px;
+    padding: 0 5px;
+    border-radius: 8px;
+    background: var(--accent);
+    color: #0b1220;
+    font-weight: 700;
+  }
+  .spin {
+    width: 11px;
+    height: 11px;
+    border: 2px solid var(--fg-faint);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .refresh {
     background: none;
     border: 1px solid var(--border);
     border-radius: 4px;

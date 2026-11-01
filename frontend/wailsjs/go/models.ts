@@ -5,6 +5,8 @@ export namespace git {
 	    target: string;
 	    current: boolean;
 	    upstream?: string;
+	    remote?: string;
+	    remoteBranch?: string;
 	    ahead: number;
 	    behind: number;
 	    gone: boolean;
@@ -19,6 +21,8 @@ export namespace git {
 	        this.target = source["target"];
 	        this.current = source["current"];
 	        this.upstream = source["upstream"];
+	        this.remote = source["remote"];
+	        this.remoteBranch = source["remoteBranch"];
 	        this.ahead = source["ahead"];
 	        this.behind = source["behind"];
 	        this.gone = source["gone"];
@@ -388,6 +392,8 @@ export namespace main {
 	    branches: git.Branch[];
 	    stashes: git.Stash[];
 	    op: git.Operation;
+	    remotes: string[];
+	    lastFetch: number;
 	
 	    static createFrom(source: any = {}) {
 	        return new History(source);
@@ -404,6 +410,8 @@ export namespace main {
 	        this.branches = this.convertValues(source["branches"], git.Branch);
 	        this.stashes = this.convertValues(source["stashes"], git.Stash);
 	        this.op = this.convertValues(source["op"], git.Operation);
+	        this.remotes = source["remotes"];
+	        this.lastFetch = source["lastFetch"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {

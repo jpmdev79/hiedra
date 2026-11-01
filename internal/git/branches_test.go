@@ -79,6 +79,9 @@ func TestMergeConflictResolution(t *testing.T) {
 	if !strings.HasPrefix(git("log", "-1", "--format=%s"), "Merge branch 'feature'") {
 		t.Errorf("merge commit should keep git's message")
 	}
+	if body := git("log", "-1", "--format=%b"); strings.Contains(body, "#") {
+		t.Errorf("comment lines must be stripped from the merge message: %q", body)
+	}
 	if err := r.SaveResolution("../escape.txt", "x"); err == nil {
 		t.Error("paths outside the repo must be rejected")
 	}

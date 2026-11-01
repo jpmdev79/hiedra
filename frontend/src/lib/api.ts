@@ -42,6 +42,8 @@ export interface Branch {
   target: string
   current: boolean
   upstream?: string
+  remote?: string
+  remoteBranch?: string
   ahead: number
   behind: number
   gone: boolean
@@ -72,6 +74,8 @@ export interface History {
   branches: Branch[] | null
   stashes: Stash[] | null
   op: Operation
+  remotes: string[] | null
+  lastFetch: number // unix seconds, 0 = never
 }
 
 export interface FileChange {
@@ -167,3 +171,14 @@ export const conflictFor = (path: string) => App.ConflictFor(path) as unknown as
 export const resolveWith = (side: 'ours' | 'theirs', paths: string[]) => App.ResolveWith(side, paths)
 export const markResolved = (paths: string[]) => App.MarkResolved(paths)
 export const saveResolution = (path: string, content: string) => App.SaveResolution(path, content)
+
+export type PullMode = 'ff-only' | 'rebase' | 'merge'
+
+export const fetchPlan = () => App.FetchPlan()
+export const fetchAll = () => App.Fetch()
+export const pullPlan = (mode: PullMode) => App.PullPlan(mode)
+export const pull = (mode: PullMode) => App.Pull(mode)
+export const pushPlan = () => App.PushPlan()
+export const push = () => App.Push()
+export const publishPlan = (remote: string) => App.PublishPlan(remote)
+export const publish = (remote: string) => App.Publish(remote)

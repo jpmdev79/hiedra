@@ -14,10 +14,25 @@
   })
 
   const danger = $derived(dialog.req?.danger ?? true)
-  const commands = $derived(
-    dialog.req?.preview ? dialog.req.preview(dialog.value.trim(), dialog.checked) : (dialog.req?.commands ?? []),
-  )
-  const canConfirm = $derived(!dialog.req?.input || dialog.value.trim() !== '')
+  // Previews may come from the backend; keep only the latest answer.
+  let commands = $state<string[]>([])
+  let previewError = $state(false)
+  let seq = 0
+  $effect(() => {
+    const req = dialog.req
+    if (!req) return
+    const out = req.preview ? req.preview(dialog.value.trim(), dialog.checked, dialog.choice) : (req.commands ?? [])
+    const id = ++seq
+    if (out instanceof Promise) {
+      out
+        .then((c) => id === seq && ((commands = c), (previewError = false)))
+        .catch((e) => id === seq && ((commands = [String(e).replace(/^Error: /, '')]), (previewError = true)))
+    } else {
+      commands = out
+      previewError = false
+    }
+  })
+  const canConfirm = $derived((!dialog.req?.input || dialog.value.trim() !== '') && !previewError)
 
   function onkeydown(e: KeyboardEvent) {
     if (dialog.req && e.key === 'Escape') answer(false)
@@ -54,8 +69,22 @@
             {dialog.req.checkbox.label}
           </label>
         {/if}
+        {#if dialog.req.choice}
+          <fieldset>
+            <legend class="label">{dialog.req.choice.label}</legend>
+            {#each dialog.req.choice.options as o}
+              <label class="radio">
+                <input type="radio" name="choice" value={o.value} bind:group={dialog.choice} />
+                <span>
+                  <b>{o.label}</b>
+                  {#if o.hint}<span class="hint">{o.hint}</span>{/if}
+                </span>
+              </label>
+            {/each}
+          </fieldset>
+        {/if}
         <div class="label">Se ejecutará:</div>
-        <pre>{commands.join('\n')}</pre>
+        <pre class:error={previewError}>{commands.join('\n')}</pre>
         <div class="buttons">
           <button type="button" class="cancel" onclick={() => answer(false)}>Cancelar</button>
           <button type="submit" class:danger class="confirm" bind:this={confirmBtn} disabled={!canConfirm}>
@@ -114,6 +143,35 @@
   .field input:focus {
     outline: none;
     border-color: var(--accent);
+  }
+  fieldset {
+    border: none;
+    margin: 0 0 12px;
+    padding: 0;
+  }
+  .radio {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    padding: 5px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12.5px;
+  }
+  .radio:hover {
+    background: var(--bg-hover);
+  }
+  .radio input {
+    margin-top: 2px;
+  }
+  .radio .hint {
+    display: block;
+    color: var(--fg-dim);
+    font-size: 11.5px;
+    margin-top: 1px;
+  }
+  pre.error {
+    color: var(--del-fg);
   }
   .check {
     display: flex;

@@ -32,6 +32,9 @@ type History struct {
 	Branches []git.Branch  `json:"branches"`
 	Stashes  []git.Stash   `json:"stashes"`
 	Op       git.Operation `json:"op"` // merge/rebase in progress, if any
+	Remotes  []string      `json:"remotes"`
+	// LastFetch is when the remotes were last fetched (unix seconds, 0 = never).
+	LastFetch int64 `json:"lastFetch"`
 }
 
 func NewApp(repo *git.Repo) *App {
@@ -84,16 +87,22 @@ func (a *App) LoadHistory() (*History, error) {
 	if err != nil {
 		return nil, err
 	}
+	remotes, err := a.repo.Remotes(a.ctx)
+	if err != nil {
+		return nil, err
+	}
 	return &History{
-		Name:     filepath.Base(a.repo.Root),
-		Root:     a.repo.Root,
-		Commits:  commits,
-		Rows:     graph.Layout(commits),
-		Refs:     refs,
-		Head:     head,
-		Branches: branches,
-		Stashes:  stashes,
-		Op:       a.repo.Operation(a.ctx),
+		Name:      filepath.Base(a.repo.Root),
+		Root:      a.repo.Root,
+		Commits:   commits,
+		Rows:      graph.Layout(commits),
+		Refs:      refs,
+		Head:      head,
+		Branches:  branches,
+		Stashes:   stashes,
+		Op:        a.repo.Operation(a.ctx),
+		Remotes:   remotes,
+		LastFetch: a.repo.LastFetch(),
 	}, nil
 }
 

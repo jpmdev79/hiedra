@@ -49,6 +49,7 @@ go test ./internal/...
 2. ~~Command console~~: every git command shown, copyable, with output
 3. ~~Working tree~~: WIP row, stage/unstage files and hunks, discard, commit/amend
 4. ~~Branches~~: side panel, checkout, create/rename/delete, merge, rebase, 3-pane conflict editor
-5. Remotes: fetch, pull, push
+5. ~~Remotes~~: fetch, pull (ff-only / rebase / merge), push, publish — always confirmed
 6. Stash, cherry-pick, revert, tags, reset
 7. Search/filters, resizable panes, recent repos and tabs
+8. Git config editor: user, email, remotes and other settings with explanations

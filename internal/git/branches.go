@@ -14,15 +14,18 @@ type Branch struct {
 	Target   string `json:"target"`
 	Current  bool   `json:"current"`
 	Upstream string `json:"upstream,omitempty"` // e.g. "origin/main"
-	Ahead    int    `json:"ahead"`
-	Behind   int    `json:"behind"`
-	Gone     bool   `json:"gone"` // upstream configured but deleted
+	Remote   string `json:"remote,omitempty"`   // upstream's remote, e.g. "origin"
+	// RemoteBranch is the branch name on the remote (usually equal to Name).
+	RemoteBranch string `json:"remoteBranch,omitempty"`
+	Ahead        int    `json:"ahead"`
+	Behind       int    `json:"behind"`
+	Gone         bool   `json:"gone"` // upstream configured but deleted
 }
 
 // Branches lists local branches.
 func (r *Repo) Branches(ctx context.Context) ([]Branch, error) {
 	out, err := r.read(ctx, "for-each-ref",
-		"--format=%(refname:short)%00%(objectname)%00%(HEAD)%00%(upstream:short)%00%(upstream:track,nobracket)",
+		"--format=%(refname:short)%00%(objectname)%00%(HEAD)%00%(upstream:short)%00%(upstream:track,nobracket)%00%(upstream:remotename)%00%(upstream:remoteref)",
 		"refs/heads")
 	if err != nil {
 		return nil, err
@@ -34,10 +37,11 @@ func parseBranches(out []byte) []Branch {
 	branches := []Branch{}
 	for _, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
 		f := strings.Split(line, "\x00")
-		if len(f) != 5 {
+		if len(f) != 7 {
 			continue
 		}
-		b := Branch{Name: f[0], Target: f[1], Current: f[2] == "*", Upstream: f[3]}
+		b := Branch{Name: f[0], Target: f[1], Current: f[2] == "*", Upstream: f[3],
+			Remote: f[5], RemoteBranch: strings.TrimPrefix(f[6], "refs/heads/")}
 		// track is e.g. "ahead 2, behind 1", "behind 3" or "gone".
 		for _, part := range strings.Split(f[4], ", ") {
 			k, v, _ := strings.Cut(part, " ")
@@ -200,7 +204,9 @@ var noEditor = []string{"GIT_EDITOR=true"}
 func ContinueCmd(kind string) Cmd {
 	switch kind {
 	case "merge":
-		return Cmd{Args: []string{"commit", "--no-edit"}, Env: noEditor}
+		// --cleanup=strip drops git's "# Conflicts:" comment lines, which
+		// --no-edit would otherwise keep in the message.
+		return Cmd{Args: []string{"commit", "--no-edit", "--cleanup=strip"}, Env: noEditor}
 	default: // rebase, cherry-pick, revert
 		return Cmd{Args: []string{kind, "--continue"}, Env: noEditor}
 	}

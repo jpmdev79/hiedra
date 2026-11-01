@@ -33,6 +33,10 @@ export function Discard(arg1:Array<string>):Promise<void>;
 
 export function DiscardPlan(arg1:Array<string>):Promise<Array<string>>;
 
+export function Fetch():Promise<void>;
+
+export function FetchPlan():Promise<string>;
+
 export function FileDiff(arg1:string,arg2:string,arg3:string):Promise<string>;
 
 export function HunkPlan(arg1:string,arg2:number,arg3:string):Promise<string>;
@@ -44,6 +48,18 @@ export function LoadHistory():Promise<main.History>;
 export function MarkResolved(arg1:Array<string>):Promise<void>;
 
 export function Merge(arg1:string):Promise<void>;
+
+export function Publish(arg1:string):Promise<void>;
+
+export function PublishPlan(arg1:string):Promise<string>;
+
+export function Pull(arg1:string):Promise<void>;
+
+export function PullPlan(arg1:string):Promise<string>;
+
+export function Push():Promise<void>;
+
+export function PushPlan():Promise<string>;
 
 export function Rebase(arg1:string):Promise<void>;
 

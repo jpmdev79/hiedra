@@ -62,6 +62,14 @@ export function DiscardPlan(arg1) {
   return window['go']['main']['App']['DiscardPlan'](arg1);
 }
 
+export function Fetch() {
+  return window['go']['main']['App']['Fetch']();
+}
+
+export function FetchPlan() {
+  return window['go']['main']['App']['FetchPlan']();
+}
+
 export function FileDiff(arg1, arg2, arg3) {
   return window['go']['main']['App']['FileDiff'](arg1, arg2, arg3);
 }
@@ -84,6 +92,30 @@ export function MarkResolved(arg1) {
 
 export function Merge(arg1) {
   return window['go']['main']['App']['Merge'](arg1);
+}
+
+export function Publish(arg1) {
+  return window['go']['main']['App']['Publish'](arg1);
+}
+
+export function PublishPlan(arg1) {
+  return window['go']['main']['App']['PublishPlan'](arg1);
+}
+
+export function Pull(arg1) {
+  return window['go']['main']['App']['Pull'](arg1);
+}
+
+export function PullPlan(arg1) {
+  return window['go']['main']['App']['PullPlan'](arg1);
+}
+
+export function Push() {
+  return window['go']['main']['App']['Push']();
+}
+
+export function PushPlan() {
+  return window['go']['main']['App']['PushPlan']();
 }
 
 export function Rebase(arg1) {
