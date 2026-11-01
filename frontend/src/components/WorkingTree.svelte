@@ -6,7 +6,11 @@
   import DiffView, { type HunkAction } from './DiffView.svelte'
   import Icon from './Icon.svelte'
 
-  let { status, hasHead }: { status: Status; hasHead: boolean } = $props()
+  let { status, hasHead, onresolve }: {
+    status: Status
+    hasHead: boolean
+    onresolve: (path: string) => void // open the merge editor
+  } = $props()
 
   let error = $state('')
   let busy = $state(false)
@@ -168,7 +172,18 @@
         <header><h3 class="conflict">Conflictos ({status.conflicted.length})</h3></header>
         <ul>
           {#each status.conflicted as c (c.path)}
-            <li><span class="status s-U">U</span><span class="path">{c.path}</span></li>
+            <li class="conflicted">
+              <button class="file" onclick={() => onresolve(c.path)} title="Abrir el editor de conflictos">
+                <span class="status s-U">U</span>
+                <span class="path">{c.path}</span>
+              </button>
+              <span class="actions always">
+                <button class="small accent" disabled={busy} onclick={() => onresolve(c.path)}>Resolver…</button>
+                <button class="small" disabled={busy} title="git checkout --ours" onclick={() => run(() => api.resolveWith('ours', [c.path]))}>Nuestro</button>
+                <button class="small" disabled={busy} title="git checkout --theirs" onclick={() => run(() => api.resolveWith('theirs', [c.path]))}>Suyo</button>
+                <button class="small" disabled={busy} title="Ya lo he resuelto en mi editor (git add)" onclick={() => run(() => api.markResolved([c.path]))}><Icon name="check" /></button>
+              </span>
+            </li>
           {/each}
         </ul>
       </section>
@@ -384,8 +399,13 @@
     opacity: 0;
   }
   li:hover .actions,
-  li.active .actions {
+  li.active .actions,
+  .actions.always {
     opacity: 1;
+  }
+  button.small.accent {
+    border-color: var(--del);
+    color: var(--del-fg);
   }
   button.small {
     font-size: 11px;

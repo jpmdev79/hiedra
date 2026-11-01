@@ -3,13 +3,31 @@
 import {git} from '../models';
 import {main} from '../models';
 
+export function Abort():Promise<void>;
+
+export function AbortPlan():Promise<string>;
+
 export function ApplyHunk(arg1:string,arg2:number,arg3:string):Promise<void>;
+
+export function Checkout(arg1:string):Promise<void>;
+
+export function CheckoutDetached(arg1:string):Promise<void>;
 
 export function CommandLog():Promise<Array<git.Event>>;
 
 export function Commit(arg1:string,arg2:string,arg3:boolean,arg4:boolean):Promise<void>;
 
 export function CommitDetail(arg1:string):Promise<git.CommitDetail>;
+
+export function ConflictFor(arg1:string):Promise<git.Conflict>;
+
+export function Continue():Promise<void>;
+
+export function CreateBranch(arg1:string,arg2:string,arg3:boolean):Promise<void>;
+
+export function DeleteBranch(arg1:string,arg2:boolean):Promise<void>;
+
+export function DeleteBranchPlan(arg1:string,arg2:boolean):Promise<string>;
 
 export function Discard(arg1:Array<string>):Promise<void>;
 
@@ -23,11 +41,27 @@ export function LastCommitMessage():Promise<string>;
 
 export function LoadHistory():Promise<main.History>;
 
+export function MarkResolved(arg1:Array<string>):Promise<void>;
+
+export function Merge(arg1:string):Promise<void>;
+
+export function Rebase(arg1:string):Promise<void>;
+
+export function RebasePlan(arg1:string):Promise<string>;
+
+export function RenameBranch(arg1:string,arg2:string):Promise<void>;
+
+export function ResolveWith(arg1:string,arg2:Array<string>):Promise<void>;
+
+export function SaveResolution(arg1:string,arg2:string):Promise<void>;
+
 export function Stage(arg1:Array<string>):Promise<void>;
 
 export function StageAll():Promise<void>;
 
 export function Status():Promise<git.Status>;
+
+export function TrackRemote(arg1:string):Promise<void>;
 
 export function Unstage(arg1:Array<string>):Promise<void>;
 

@@ -37,6 +37,31 @@ export interface Head {
   branch: string
 }
 
+export interface Branch {
+  name: string
+  target: string
+  current: boolean
+  upstream?: string
+  ahead: number
+  behind: number
+  gone: boolean
+}
+
+export interface Stash {
+  ref: string
+  hash: string
+  message: string
+  time: number
+}
+
+export interface Operation {
+  kind: '' | 'merge' | 'rebase' | 'cherry-pick' | 'revert'
+  ours: string
+  theirs: string
+  step: number
+  total: number
+}
+
 export interface History {
   name: string
   root: string
@@ -44,6 +69,9 @@ export interface History {
   rows: Row[] | null
   refs: Ref[] | null
   head: Head
+  branches: Branch[] | null
+  stashes: Stash[] | null
+  op: Operation
 }
 
 export interface FileChange {
@@ -106,3 +134,36 @@ export const commit = (summary: string, body: string, amend: boolean, stageAllFi
 export const lastCommitMessage = () => App.LastCommitMessage()
 
 export const WIP = '__wip__'
+
+export interface ConflictSegment {
+  conflict: boolean
+  text?: string
+  ours?: string
+  base?: string
+  theirs?: string
+}
+
+export interface Conflict {
+  path: string
+  segments: ConflictSegment[] | null
+  hasOurs: boolean
+  hasTheirs: boolean
+}
+
+export const checkout = (branch: string) => App.Checkout(branch)
+export const checkoutDetached = (rev: string) => App.CheckoutDetached(rev)
+export const trackRemote = (remoteRef: string) => App.TrackRemote(remoteRef)
+export const createBranch = (name: string, rev: string, checkoutIt: boolean) => App.CreateBranch(name, rev, checkoutIt)
+export const renameBranch = (from: string, to: string) => App.RenameBranch(from, to)
+export const deleteBranchPlan = (name: string, force: boolean) => App.DeleteBranchPlan(name, force)
+export const deleteBranch = (name: string, force: boolean) => App.DeleteBranch(name, force)
+export const merge = (rev: string) => App.Merge(rev)
+export const rebasePlan = (rev: string) => App.RebasePlan(rev)
+export const rebase = (rev: string) => App.Rebase(rev)
+export const abortPlan = () => App.AbortPlan()
+export const abort = () => App.Abort()
+export const continueOp = () => App.Continue()
+export const conflictFor = (path: string) => App.ConflictFor(path) as unknown as Promise<Conflict>
+export const resolveWith = (side: 'ours' | 'theirs', paths: string[]) => App.ResolveWith(side, paths)
+export const markResolved = (paths: string[]) => App.MarkResolved(paths)
+export const saveResolution = (path: string, content: string) => App.SaveResolution(path, content)

@@ -42,7 +42,7 @@ const maxEventOutput = 16 << 10
 
 // Open resolves path to the enclosing repository.
 func Open(ctx context.Context, path string) (*Repo, error) {
-	res := run(ctx, path, []string{"rev-parse", "--show-toplevel", "--absolute-git-dir"}, "")
+	res := run(ctx, path, []string{"rev-parse", "--show-toplevel", "--absolute-git-dir"}, nil, "")
 	if res.err != nil {
 		return nil, fmt.Errorf("%s is not a git repository: %w", path, res.err)
 	}
@@ -61,6 +61,7 @@ func (r *Repo) Observe(fn func(Event)) { r.observer = fn }
 // non-zero exit codes that still mean success (e.g. 1 for `diff --no-index`).
 type Cmd struct {
 	Args   []string
+	Env    []string // extra KEY=value pairs, e.g. GIT_EDITOR=true
 	Stdin  string
 	OkExit []int
 }
@@ -69,6 +70,10 @@ type Cmd struct {
 // the text can be pasted into a shell as-is.
 func (c Cmd) String() string {
 	s := Command(c.Args...)
+	for i := len(c.Env) - 1; i >= 0; i-- {
+		k, v, _ := strings.Cut(c.Env[i], "=")
+		s = k + "=" + shellQuote(v) + " " + s
+	}
 	if c.Stdin == "" {
 		return s
 	}
@@ -113,7 +118,7 @@ func (r *Repo) exec(ctx context.Context, write bool, c Cmd) ([]byte, error) {
 	}
 	r.emit(ev)
 
-	res := run(ctx, r.Root, c.Args, c.Stdin)
+	res := run(ctx, r.Root, c.Args, c.Env, c.Stdin)
 	if res.err != nil && slices.Contains(c.OkExit, res.exitCode) {
 		res.err = nil
 	}
@@ -141,9 +146,10 @@ type result struct {
 	err            error
 }
 
-func run(ctx context.Context, dir string, args []string, stdin string) result {
+func run(ctx context.Context, dir string, args, env []string, stdin string) result {
 	cmd := exec.CommandContext(ctx, "git", append([]string{"-C", dir, "--no-pager"}, args...)...)
 	cmd.Env = append(cmd.Environ(), "LC_ALL=C", "GIT_OPTIONAL_LOCKS=0", "GIT_TERMINAL_PROMPT=0")
+	cmd.Env = append(cmd.Env, env...)
 	if stdin != "" {
 		cmd.Stdin = strings.NewReader(stdin)
 	}
@@ -157,7 +163,12 @@ func run(ctx context.Context, dir string, args []string, stdin string) result {
 		if errors.As(err, &exitErr) {
 			res.exitCode = exitErr.ExitCode()
 		}
-		if msg := strings.TrimSpace(stderr.String()); msg != "" {
+		// Some commands (merge, rebase) report conflicts on stdout.
+		msg := strings.TrimSpace(stderr.String())
+		if msg == "" {
+			msg = strings.TrimSpace(stdout.String())
+		}
+		if msg != "" {
 			res.err = fmt.Errorf("git %s: %s", args[0], msg)
 		} else {
 			res.err = fmt.Errorf("git %s: %w", args[0], err)

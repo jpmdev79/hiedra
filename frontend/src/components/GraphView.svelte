@@ -3,6 +3,8 @@
   import { laneColor, relativeDate, fullDate, shortHash } from '../lib/format'
   import GraphCell from './GraphCell.svelte'
   import Icon from './Icon.svelte'
+  import { openMenu } from '../lib/menu.svelte'
+  import { rowItems } from '../lib/menus'
 
   let { history, selected, onselect, wip }: {
     history: History
@@ -91,11 +93,20 @@
     ),
   )
 
-  function scrollIntoView(i: number) {
+  function scrollIntoView(i: number, center = false) {
     const top = i * ROW
-    if (top < scroller.scrollTop) scroller.scrollTop = top
+    const outside = top < scroller.scrollTop || top + ROW > scroller.scrollTop + viewport
+    if (center && outside) scroller.scrollTop = top - viewport / 2
+    else if (top < scroller.scrollTop) scroller.scrollTop = top
     else if (top + ROW > scroller.scrollTop + viewport) scroller.scrollTop = top + ROW - viewport
   }
+
+  // Selection can change from outside (sidebar, parent links): bring it into
+  // view, centred, when it isn't visible.
+  $effect(() => {
+    const i = selectedIndex
+    if (scroller && i >= 0) scrollIntoView(i, true)
+  })
 
   function onkeydown(e: KeyboardEvent) {
     const step = { ArrowDown: 1, ArrowUp: -1, PageDown: 20, PageUp: -20 }[e.key]
@@ -167,6 +178,7 @@
           class:head={c.hash === history.head.hash}
           style="top: {item.d * ROW}px"
           onclick={() => onselect(c.hash)}
+          oncontextmenu={(e) => (onselect(c.hash), openMenu(e, rowItems(history, c.hash)))}
           role="option"
           aria-selected={c.hash === selected}
           tabindex="-1"

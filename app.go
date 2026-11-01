@@ -23,12 +23,15 @@ type App struct {
 
 // History is everything the graph view needs.
 type History struct {
-	Name    string       `json:"name"`
-	Root    string       `json:"root"`
-	Commits []git.Commit `json:"commits"`
-	Rows    []graph.Row  `json:"rows"`
-	Refs    []git.Ref    `json:"refs"`
-	Head    git.Head     `json:"head"`
+	Name     string        `json:"name"`
+	Root     string        `json:"root"`
+	Commits  []git.Commit  `json:"commits"`
+	Rows     []graph.Row   `json:"rows"`
+	Refs     []git.Ref     `json:"refs"`
+	Head     git.Head      `json:"head"`
+	Branches []git.Branch  `json:"branches"`
+	Stashes  []git.Stash   `json:"stashes"`
+	Op       git.Operation `json:"op"` // merge/rebase in progress, if any
 }
 
 func NewApp(repo *git.Repo) *App {
@@ -73,13 +76,24 @@ func (a *App) LoadHistory() (*History, error) {
 	if err != nil {
 		return nil, err
 	}
+	branches, err := a.repo.Branches(a.ctx)
+	if err != nil {
+		return nil, err
+	}
+	stashes, err := a.repo.Stashes(a.ctx)
+	if err != nil {
+		return nil, err
+	}
 	return &History{
-		Name:    filepath.Base(a.repo.Root),
-		Root:    a.repo.Root,
-		Commits: commits,
-		Rows:    graph.Layout(commits),
-		Refs:    refs,
-		Head:    head,
+		Name:     filepath.Base(a.repo.Root),
+		Root:     a.repo.Root,
+		Commits:  commits,
+		Rows:     graph.Layout(commits),
+		Refs:     refs,
+		Head:     head,
+		Branches: branches,
+		Stashes:  stashes,
+		Op:       a.repo.Operation(a.ctx),
 	}, nil
 }
 

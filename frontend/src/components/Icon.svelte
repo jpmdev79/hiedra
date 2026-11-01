@@ -13,6 +13,7 @@
     trash: 'M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6',
     x: 'M18 6 6 18M6 6l12 12',
     alert: 'M12 3 2 21h20L12 3zM12 10v5M12 18h.01',
+    stash: 'M4 7h16v4H4zM6 11v8h12v-8M10 15h4',
     logo: 'M12 3a6 6 0 0 0-6 6c0 2.5 1.5 4 1.5 6M12 3a6 6 0 0 1 6 6c0 2.5-1.5 4-1.5 6M7.5 15c-1 2-3 3-4.5 3M16.5 15c1 2 3 3 4.5 3M10 14c0 3-1 5-2 7M14 14c0 3 1 5 2 7M9.5 9h.01M14.5 9h.01',
   }
   export type IconName = keyof typeof paths
