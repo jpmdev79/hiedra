@@ -17,6 +17,7 @@ type App struct {
 	ctx     context.Context
 	repo    *git.Repo
 	watcher *watch.Watcher
+	log     commandLog
 }
 
 // History is everything the graph view needs.
@@ -35,6 +36,10 @@ func NewApp(repo *git.Repo) *App {
 
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
+	a.repo.Observe(func(ev git.Event) {
+		a.log.record(ev)
+		runtime.EventsEmit(ctx, "git:command", ev)
+	})
 	w, err := watch.Start(a.repo.GitDir, func() {
 		runtime.EventsEmit(ctx, "repo:changed")
 	})
@@ -83,4 +88,9 @@ func (a *App) CommitDetail(hash string) (*git.CommitDetail, error) {
 // FileDiff returns the unified diff of one file in a commit.
 func (a *App) FileDiff(hash, path, oldPath string) (string, error) {
 	return a.repo.Diff(a.ctx, hash, path, oldPath)
+}
+
+// CommandLog returns the git commands run so far, oldest first.
+func (a *App) CommandLog() []git.Event {
+	return a.log.snapshot()
 }

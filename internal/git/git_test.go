@@ -145,3 +145,41 @@ func TestRealRepo(t *testing.T) {
 		t.Errorf("diff = %q", diff)
 	}
 }
+
+func TestCommand(t *testing.T) {
+	cases := map[string][]string{
+		"git checkout feature/x":               {"checkout", "feature/x"},
+		"git commit -m 'fix: it'\\''s broken'": {"commit", "-m", "fix: it's broken"},
+		"git log '--format=%H %s'":             {"log", "--format=%H %s"},
+		`git log $'--format=%H\x1f%s\x1e'`:     {"log", "--format=%H\x1f%s\x1e"},
+		"git diff abc123^ abc123 -- ''":        {"diff", "abc123^", "abc123", "--", ""},
+	}
+	for want, args := range cases {
+		if got := Command(args...); got != want {
+			t.Errorf("Command(%q) = %s, want %s", args, got, want)
+		}
+	}
+}
+
+func TestObserve(t *testing.T) {
+	r, err := Open(context.Background(), ".")
+	if err != nil {
+		t.Skip("not inside a git repository")
+	}
+	var events []Event
+	r.Observe(func(e Event) { events = append(events, e) })
+	r.read(context.Background(), "rev-parse", "HEAD")
+	r.read(context.Background(), "rev-parse", "--verify", "no-such-ref")
+	if len(events) != 4 {
+		t.Fatalf("got %d events, want start+end for 2 commands", len(events))
+	}
+	if !events[0].Running || events[1].Running || events[0].ID != events[1].ID {
+		t.Errorf("start/end pairing wrong: %+v", events[:2])
+	}
+	if events[1].ExitCode != 0 || events[1].Error != "" || events[1].Write {
+		t.Errorf("ok read event = %+v", events[1])
+	}
+	if events[3].ExitCode == 0 || events[3].Error == "" {
+		t.Errorf("failing command should report exit code and error: %+v", events[3])
+	}
+}

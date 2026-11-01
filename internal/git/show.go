@@ -26,7 +26,7 @@ type FileChange struct {
 // first parent.
 func (r *Repo) Show(ctx context.Context, hash string) (*CommitDetail, error) {
 	format := strings.Join([]string{"%H", "%P", "%an", "%ae", "%at", "%s", "%cn", "%ct", "%b"}, fieldSep)
-	out, err := r.run(ctx, "show", "-s", "--format="+format, hash)
+	out, err := r.read(ctx, "show", "-s", "--format="+format, hash)
 	if err != nil {
 		return nil, err
 	}
@@ -49,7 +49,7 @@ func (r *Repo) Show(ctx context.Context, hash string) (*CommitDetail, error) {
 	if len(d.Parents) > 0 {
 		args = []string{"diff", "-z", "-M", "--name-status", d.Parents[0], hash}
 	}
-	out, err = r.run(ctx, args...)
+	out, err = r.read(ctx, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -88,7 +88,7 @@ func (r *Repo) Diff(ctx context.Context, hash, path, oldPath string) (string, er
 	if oldPath != "" {
 		paths = append(paths, oldPath) // both sides are needed for rename detection
 	}
-	parents, err := r.run(ctx, "rev-parse", hash+"^@")
+	parents, err := r.read(ctx, "rev-parse", hash+"^@")
 	if err != nil {
 		return "", err
 	}
@@ -98,7 +98,7 @@ func (r *Repo) Diff(ctx context.Context, hash, path, oldPath string) (string, er
 	} else {
 		args = append([]string{"show", "--format=", "--no-color", hash}, paths...)
 	}
-	out, err := r.run(ctx, args...)
+	out, err := r.read(ctx, args...)
 	if err != nil {
 		return "", err
 	}

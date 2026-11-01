@@ -86,6 +86,34 @@ export namespace git {
 		    return a;
 		}
 	}
+	export class Event {
+	    id: number;
+	    command: string;
+	    write: boolean;
+	    start: number;
+	    running: boolean;
+	    durationMs: number;
+	    exitCode: number;
+	    output: string;
+	    error?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Event(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.command = source["command"];
+	        this.write = source["write"];
+	        this.start = source["start"];
+	        this.running = source["running"];
+	        this.durationMs = source["durationMs"];
+	        this.exitCode = source["exitCode"];
+	        this.output = source["output"];
+	        this.error = source["error"];
+	    }
+	}
 	
 	export class Head {
 	    hash: string;

@@ -49,7 +49,7 @@ const (
 // children always before their parents.
 func (r *Repo) Log(ctx context.Context) ([]Commit, error) {
 	format := strings.Join([]string{"%H", "%P", "%an", "%ae", "%at", "%s"}, fieldSep) + recordSep
-	out, err := r.run(ctx, "log", "--exclude=refs/stash", "--all", "--topo-order", "--format="+format)
+	out, err := r.read(ctx, "log", "--exclude=refs/stash", "--all", "--topo-order", "--format="+format)
 	if err != nil {
 		// A freshly initialised repo has no commits; that is not an error for us.
 		if strings.Contains(err.Error(), "does not have any commits") {
@@ -89,7 +89,7 @@ func parseLog(out []byte) ([]Commit, error) {
 
 // Refs lists local branches, remote branches and tags.
 func (r *Repo) Refs(ctx context.Context) ([]Ref, error) {
-	out, err := r.run(ctx, "for-each-ref", "--format=%(objectname) %(*objectname) %(refname)",
+	out, err := r.read(ctx, "for-each-ref", "--format=%(objectname) %(*objectname) %(refname)",
 		"refs/heads", "refs/remotes", "refs/tags")
 	if err != nil {
 		return nil, err
@@ -132,10 +132,10 @@ func parseRefs(out []byte) []Ref {
 // Head reports the current HEAD.
 func (r *Repo) Head(ctx context.Context) (Head, error) {
 	var h Head
-	if out, err := r.run(ctx, "rev-parse", "--verify", "-q", "HEAD"); err == nil {
+	if out, err := r.read(ctx, "rev-parse", "--verify", "-q", "HEAD"); err == nil {
 		h.Hash = strings.TrimSpace(string(out))
 	}
-	if out, err := r.run(ctx, "symbolic-ref", "-q", "--short", "HEAD"); err == nil {
+	if out, err := r.read(ctx, "symbolic-ref", "-q", "--short", "HEAD"); err == nil {
 		h.Branch = strings.TrimSpace(string(out))
 	}
 	return h, nil

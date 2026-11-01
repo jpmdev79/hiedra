@@ -3,6 +3,8 @@
 import {git} from '../models';
 import {main} from '../models';
 
+export function CommandLog():Promise<Array<git.Event>>;
+
 export function CommitDetail(arg1:string):Promise<git.CommitDetail>;
 
 export function FileDiff(arg1:string,arg2:string,arg3:string):Promise<string>;

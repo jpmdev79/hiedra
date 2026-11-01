@@ -4,6 +4,7 @@
   import GraphView from './components/GraphView.svelte'
   import CommitDetail from './components/CommitDetail.svelte'
   import Icon from './components/Icon.svelte'
+  import Console from './components/Console.svelte'
 
   let history = $state<History | null>(null)
   let error = $state('')
@@ -59,6 +60,7 @@
   {:else}
     <p class="loading">Cargando historial…</p>
   {/if}
+  <Console />
 </main>
 
 <style>
@@ -119,6 +121,8 @@
     min-height: 0;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(380px, 40%);
+    grid-template-rows: minmax(0, 1fr);
+    overflow: hidden;
   }
   aside {
     border-left: 1px solid var(--border);
@@ -127,6 +131,8 @@
   }
   .loading,
   .error {
+    flex: 1;
+    margin: 0;
     padding: 24px;
     color: var(--fg-dim);
   }

@@ -62,3 +62,17 @@ export interface CommitDetail extends Commit {
 export const loadHistory = () => App.LoadHistory() as unknown as Promise<History>
 export const commitDetail = (hash: string) => App.CommitDetail(hash) as unknown as Promise<CommitDetail>
 export const fileDiff = (hash: string, path: string, oldPath = '') => App.FileDiff(hash, path, oldPath)
+
+export interface CommandEvent {
+  id: number
+  command: string
+  write: boolean
+  start: number // unix ms
+  running: boolean
+  durationMs: number
+  exitCode: number
+  output: string
+  error?: string
+}
+
+export const commandLog = () => App.CommandLog() as unknown as Promise<CommandEvent[]>
