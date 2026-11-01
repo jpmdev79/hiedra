@@ -2,7 +2,8 @@
   import * as api from '../lib/api'
   import type { Change, HunkOp, Status } from '../lib/api'
   import { confirm } from '../lib/confirm.svelte'
-  import { draft } from '../lib/draft.svelte'
+  import { draftFor } from '../lib/draft.svelte'
+  import { tabs } from '../lib/tabs.svelte'
   import DiffView, { type HunkAction } from './DiffView.svelte'
   import Icon from './Icon.svelte'
   import { stashChanges } from '../lib/actions'
@@ -12,6 +13,9 @@
     hasHead: boolean
     onresolve: (path: string) => void // open the merge editor
   } = $props()
+
+  // The panel is remounted per tab, so the draft is fixed for its lifetime.
+  const draft = draftFor(tabs.active)
 
   let error = $state('')
   let busy = $state(false)

@@ -15,13 +15,13 @@ const remoteTimeout = 5 * time.Minute
 // errNoUpstream tells the UI to offer publishing the branch instead.
 var errNoUpstream = errors.New("no-upstream")
 
-func (a *App) remoteCtx() (context.Context, context.CancelFunc) {
-	return context.WithTimeout(a.ctx, remoteTimeout)
+func (s *Session) remoteCtx() (context.Context, context.CancelFunc) {
+	return context.WithTimeout(s.ctx, remoteTimeout)
 }
 
 // currentBranch returns the checked-out branch, or an error when detached.
-func (a *App) currentBranch() (*git.Branch, error) {
-	branches, err := a.repo.Branches(a.ctx)
+func (s *Session) currentBranch() (*git.Branch, error) {
+	branches, err := s.repo.Branches(s.ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -34,17 +34,17 @@ func (a *App) currentBranch() (*git.Branch, error) {
 }
 
 // FetchPlan returns the command Fetch would run.
-func (a *App) FetchPlan() string { return git.FetchCmd().String() }
+func (s *Session) FetchPlan() string { return git.FetchCmd().String() }
 
 // Fetch downloads new commits from all remotes.
-func (a *App) Fetch() error {
-	ctx, cancel := a.remoteCtx()
+func (s *Session) Fetch() error {
+	ctx, cancel := s.remoteCtx()
 	defer cancel()
-	return a.repo.Run(ctx, git.FetchCmd())
+	return s.repo.Run(ctx, git.FetchCmd())
 }
 
-func (a *App) pullCmd(mode string) (git.Cmd, error) {
-	b, err := a.currentBranch()
+func (s *Session) pullCmd(mode string) (git.Cmd, error) {
+	b, err := s.currentBranch()
 	if err != nil {
 		return git.Cmd{}, err
 	}
@@ -55,24 +55,24 @@ func (a *App) pullCmd(mode string) (git.Cmd, error) {
 }
 
 // PullPlan returns the command Pull would run ("ff-only", "rebase", "merge").
-func (a *App) PullPlan(mode string) (string, error) {
-	c, err := a.pullCmd(mode)
+func (s *Session) PullPlan(mode string) (string, error) {
+	c, err := s.pullCmd(mode)
 	return c.String(), err
 }
 
 // Pull integrates the upstream branch into the current one.
-func (a *App) Pull(mode string) error {
-	c, err := a.pullCmd(mode)
+func (s *Session) Pull(mode string) error {
+	c, err := s.pullCmd(mode)
 	if err != nil {
 		return err
 	}
-	ctx, cancel := a.remoteCtx()
+	ctx, cancel := s.remoteCtx()
 	defer cancel()
-	return a.repo.Run(ctx, c)
+	return s.repo.Run(ctx, c)
 }
 
-func (a *App) pushCmd() (git.Cmd, error) {
-	b, err := a.currentBranch()
+func (s *Session) pushCmd() (git.Cmd, error) {
+	b, err := s.currentBranch()
 	if err != nil {
 		return git.Cmd{}, err
 	}
@@ -83,24 +83,24 @@ func (a *App) pushCmd() (git.Cmd, error) {
 }
 
 // PushPlan returns the command Push would run, or "no-upstream".
-func (a *App) PushPlan() (string, error) {
-	c, err := a.pushCmd()
+func (s *Session) PushPlan() (string, error) {
+	c, err := s.pushCmd()
 	return c.String(), err
 }
 
 // Push uploads the current branch to its upstream.
-func (a *App) Push() error {
-	c, err := a.pushCmd()
+func (s *Session) Push() error {
+	c, err := s.pushCmd()
 	if err != nil {
 		return err
 	}
-	ctx, cancel := a.remoteCtx()
+	ctx, cancel := s.remoteCtx()
 	defer cancel()
-	return a.repo.Run(ctx, c)
+	return s.repo.Run(ctx, c)
 }
 
-func (a *App) publishCmd(remote string) (git.Cmd, error) {
-	b, err := a.currentBranch()
+func (s *Session) publishCmd(remote string) (git.Cmd, error) {
+	b, err := s.currentBranch()
 	if err != nil {
 		return git.Cmd{}, err
 	}
@@ -108,18 +108,18 @@ func (a *App) publishCmd(remote string) (git.Cmd, error) {
 }
 
 // PublishPlan returns the command Publish would run.
-func (a *App) PublishPlan(remote string) (string, error) {
-	c, err := a.publishCmd(remote)
+func (s *Session) PublishPlan(remote string) (string, error) {
+	c, err := s.publishCmd(remote)
 	return c.String(), err
 }
 
 // Publish pushes the current branch for the first time and tracks it.
-func (a *App) Publish(remote string) error {
-	c, err := a.publishCmd(remote)
+func (s *Session) Publish(remote string) error {
+	c, err := s.publishCmd(remote)
 	if err != nil {
 		return err
 	}
-	ctx, cancel := a.remoteCtx()
+	ctx, cancel := s.remoteCtx()
 	defer cancel()
-	return a.repo.Run(ctx, c)
+	return s.repo.Run(ctx, c)
 }

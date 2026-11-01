@@ -1,6 +1,7 @@
 // Live feed of git commands run by the backend, for the console.
 import { EventsOn } from '../../wailsjs/runtime/runtime'
 import { commandLog, type CommandEvent } from './api'
+import { tabs } from './tabs.svelte'
 
 const MAX = 1000
 
@@ -25,13 +26,19 @@ function upsert(ev: CommandEvent) {
   list.sort((a, b) => a.id - b.id)
 }
 
-let started = false
+let subscribed = false
 
-export async function startCommandFeed() {
-  if (started) return
-  started = true
-  EventsOn('git:command', upsert)
-  for (const ev of await commandLog()) upsert(ev)
+// loadCommands shows the active tab's log; live events from other tabs are
+// ignored (each tab keeps its own log in the backend).
+export async function loadCommands() {
+  if (!subscribed) {
+    subscribed = true
+    EventsOn('git:command', (id: string, ev: CommandEvent) => id === tabs.active && upsert(ev))
+  }
+  const id = tabs.active
+  commands.list = []
+  const log = await commandLog()
+  if (id === tabs.active) for (const ev of log) upsert(ev)
 }
 
 export function clearCommands() {

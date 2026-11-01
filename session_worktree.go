@@ -6,16 +6,14 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/wailsapp/wails/v2/pkg/runtime"
-
 	"kraken/internal/git"
 	"kraken/internal/watch"
 )
 
 // watchWorktree emits "worktree:changed" when files change outside .git, so
 // the WIP view follows edits made in an editor.
-func (a *App) watchWorktree() {
-	ignored, err := a.repo.IgnoredDirs(a.ctx)
+func (s *Session) watchWorktree() {
+	ignored, err := s.repo.IgnoredDirs(s.ctx)
 	if err != nil {
 		log.Printf("working tree watch disabled: %v", err)
 		return
@@ -27,51 +25,55 @@ func (a *App) watchWorktree() {
 		if slices.Contains(ignored, rel+"/") {
 			return true
 		}
-		return created && a.repo.IsIgnored(a.ctx, rel)
+		return created && s.repo.IsIgnored(s.ctx, rel)
 	}
-	w, err := watch.StartTree(a.repo.Root, skip, func() {
-		runtime.EventsEmit(a.ctx, "worktree:changed")
-	})
+	w, err := watch.StartTree(s.repo.Root, skip, func() { s.emit("worktree:changed") })
 	if err != nil {
 		log.Printf("working tree watch disabled: %v", err)
 		return
 	}
-	a.treeWatcher = w
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed { // tab closed while we were walking the tree
+		w.Close()
+		return
+	}
+	s.treeWatcher = w
 }
 
 // Status returns staged, unstaged and conflicted changes.
-func (a *App) Status() (*git.Status, error) {
-	return a.repo.Status(a.ctx)
+func (s *Session) Status() (*git.Status, error) {
+	return s.repo.Status(s.ctx)
 }
 
 // WorkingDiff returns the diff of one uncommitted change.
-func (a *App) WorkingDiff(c git.Change, staged bool) (string, error) {
-	return a.repo.WorkingDiff(a.ctx, c, staged)
+func (s *Session) WorkingDiff(c git.Change, staged bool) (string, error) {
+	return s.repo.WorkingDiff(s.ctx, c, staged)
 }
 
 // Stage adds files to the index.
-func (a *App) Stage(paths []string) error {
-	return a.repo.Run(a.ctx, git.StageCmd(paths...))
+func (s *Session) Stage(paths []string) error {
+	return s.repo.Run(s.ctx, git.StageCmd(paths...))
 }
 
 // StageAll stages every change, including untracked files.
-func (a *App) StageAll() error {
-	return a.repo.Run(a.ctx, git.StageAllCmd())
+func (s *Session) StageAll() error {
+	return s.repo.Run(s.ctx, git.StageAllCmd())
 }
 
 // Unstage removes files from the index.
-func (a *App) Unstage(paths []string) error {
-	return a.repo.Run(a.ctx, git.UnstageCmd(a.repo.HasHead(a.ctx), paths...))
+func (s *Session) Unstage(paths []string) error {
+	return s.repo.Run(s.ctx, git.UnstageCmd(s.repo.HasHead(s.ctx), paths...))
 }
 
 // UnstageAll empties the index back to HEAD.
-func (a *App) UnstageAll() error {
-	return a.repo.Run(a.ctx, git.UnstageCmd(a.repo.HasHead(a.ctx), "."))
+func (s *Session) UnstageAll() error {
+	return s.repo.Run(s.ctx, git.UnstageCmd(s.repo.HasHead(s.ctx), "."))
 }
 
 // discardCmds plans discarding the unstaged changes of paths.
-func (a *App) discardCmds(paths []string) ([]git.Cmd, error) {
-	st, err := a.repo.Status(a.ctx)
+func (s *Session) discardCmds(paths []string) ([]git.Cmd, error) {
+	st, err := s.repo.Status(s.ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -88,37 +90,37 @@ func (a *App) discardCmds(paths []string) ([]git.Cmd, error) {
 }
 
 // DiscardPlan returns the commands Discard would run, for confirmation.
-func (a *App) DiscardPlan(paths []string) ([]string, error) {
-	cmds, err := a.discardCmds(paths)
+func (s *Session) DiscardPlan(paths []string) ([]string, error) {
+	cmds, err := s.discardCmds(paths)
 	return render(cmds), err
 }
 
 // Discard throws away the unstaged changes of paths.
-func (a *App) Discard(paths []string) error {
-	cmds, err := a.discardCmds(paths)
+func (s *Session) Discard(paths []string) error {
+	cmds, err := s.discardCmds(paths)
 	if err != nil {
 		return err
 	}
-	return a.repo.Run(a.ctx, cmds...)
+	return s.repo.Run(s.ctx, cmds...)
 }
 
 // HunkPlan returns the command ApplyHunk would run, for confirmation.
-func (a *App) HunkPlan(diff string, hunk int, op string) (string, error) {
+func (s *Session) HunkPlan(diff string, hunk int, op string) (string, error) {
 	cmd, err := git.HunkCmd(diff, hunk, git.HunkOp(op))
 	return cmd.String(), err
 }
 
 // ApplyHunk stages, unstages or discards one hunk of a working diff.
-func (a *App) ApplyHunk(diff string, hunk int, op string) error {
+func (s *Session) ApplyHunk(diff string, hunk int, op string) error {
 	cmd, err := git.HunkCmd(diff, hunk, git.HunkOp(op))
 	if err != nil {
 		return err
 	}
-	return a.repo.Run(a.ctx, cmd)
+	return s.repo.Run(s.ctx, cmd)
 }
 
 // Commit records the index. With stageAll every change is staged first.
-func (a *App) Commit(summary, body string, amend, stageAll bool) error {
+func (s *Session) Commit(summary, body string, amend, stageAll bool) error {
 	if strings.TrimSpace(summary) == "" {
 		return fmt.Errorf("el resumen del commit no puede estar vacío")
 	}
@@ -127,12 +129,12 @@ func (a *App) Commit(summary, body string, amend, stageAll bool) error {
 		cmds = append(cmds, git.StageAllCmd())
 	}
 	cmds = append(cmds, git.CommitCmd(summary, body, amend))
-	return a.repo.Run(a.ctx, cmds...)
+	return s.repo.Run(s.ctx, cmds...)
 }
 
 // LastCommitMessage returns HEAD's message, to prefill an amend.
-func (a *App) LastCommitMessage() (string, error) {
-	return a.repo.LastMessage(a.ctx)
+func (s *Session) LastCommitMessage() (string, error) {
+	return s.repo.LastMessage(s.ctx)
 }
 
 func render(cmds []git.Cmd) []string {

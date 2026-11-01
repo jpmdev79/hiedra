@@ -2,6 +2,11 @@
 // classes are structurally identical to these interfaces; keeping our own
 // types means the UI compiles before `wails build` regenerates bindings.
 import * as App from '../../wailsjs/go/main/App'
+import { tabs } from './tabs.svelte'
+
+// Every call goes to the tab that is active when it is made, so an
+// operation started in one tab can't land in another after a switch.
+const cur = () => tabs.active
 
 export interface Commit {
   hash: string
@@ -91,9 +96,9 @@ export interface CommitDetail extends Commit {
   files: FileChange[] | null
 }
 
-export const loadHistory = () => App.LoadHistory() as unknown as Promise<History>
-export const commitDetail = (hash: string) => App.CommitDetail(hash) as unknown as Promise<CommitDetail>
-export const fileDiff = (hash: string, path: string, oldPath = '') => App.FileDiff(hash, path, oldPath)
+export const loadHistory = () => App.LoadHistory(cur()) as unknown as Promise<History>
+export const commitDetail = (hash: string) => App.CommitDetail(cur(), hash) as unknown as Promise<CommitDetail>
+export const fileDiff = (hash: string, path: string, oldPath = '') => App.FileDiff(cur(), hash, path, oldPath)
 
 export interface CommandEvent {
   id: number
@@ -107,7 +112,7 @@ export interface CommandEvent {
   error?: string
 }
 
-export const commandLog = () => App.CommandLog() as unknown as Promise<CommandEvent[]>
+export const commandLog = () => App.CommandLog(cur()) as unknown as Promise<CommandEvent[]>
 
 export interface Change {
   path: string
@@ -123,19 +128,19 @@ export interface Status {
 
 export type HunkOp = 'stage' | 'unstage' | 'discard'
 
-export const status = () => App.Status() as unknown as Promise<Status>
-export const workingDiff = (c: Change, staged: boolean) => App.WorkingDiff(c as any, staged)
-export const stage = (paths: string[]) => App.Stage(paths)
-export const stageAll = () => App.StageAll()
-export const unstage = (paths: string[]) => App.Unstage(paths)
-export const unstageAll = () => App.UnstageAll()
-export const discardPlan = (paths: string[]) => App.DiscardPlan(paths)
-export const discard = (paths: string[]) => App.Discard(paths)
-export const hunkPlan = (diff: string, hunk: number, op: HunkOp) => App.HunkPlan(diff, hunk, op)
-export const applyHunk = (diff: string, hunk: number, op: HunkOp) => App.ApplyHunk(diff, hunk, op)
+export const status = () => App.Status(cur()) as unknown as Promise<Status>
+export const workingDiff = (c: Change, staged: boolean) => App.WorkingDiff(cur(), c as any, staged)
+export const stage = (paths: string[]) => App.Stage(cur(), paths)
+export const stageAll = () => App.StageAll(cur())
+export const unstage = (paths: string[]) => App.Unstage(cur(), paths)
+export const unstageAll = () => App.UnstageAll(cur())
+export const discardPlan = (paths: string[]) => App.DiscardPlan(cur(), paths)
+export const discard = (paths: string[]) => App.Discard(cur(), paths)
+export const hunkPlan = (diff: string, hunk: number, op: HunkOp) => App.HunkPlan(cur(), diff, hunk, op)
+export const applyHunk = (diff: string, hunk: number, op: HunkOp) => App.ApplyHunk(cur(), diff, hunk, op)
 export const commit = (summary: string, body: string, amend: boolean, stageAllFirst: boolean) =>
-  App.Commit(summary, body, amend, stageAllFirst)
-export const lastCommitMessage = () => App.LastCommitMessage()
+  App.Commit(cur(), summary, body, amend, stageAllFirst)
+export const lastCommitMessage = () => App.LastCommitMessage(cur())
 
 export const WIP = '__wip__'
 
@@ -154,51 +159,51 @@ export interface Conflict {
   hasTheirs: boolean
 }
 
-export const checkout = (branch: string) => App.Checkout(branch)
-export const checkoutDetached = (rev: string) => App.CheckoutDetached(rev)
-export const trackRemote = (remoteRef: string) => App.TrackRemote(remoteRef)
-export const createBranch = (name: string, rev: string, checkoutIt: boolean) => App.CreateBranch(name, rev, checkoutIt)
-export const renameBranch = (from: string, to: string) => App.RenameBranch(from, to)
-export const deleteBranchPlan = (name: string, force: boolean) => App.DeleteBranchPlan(name, force)
-export const deleteBranch = (name: string, force: boolean) => App.DeleteBranch(name, force)
-export const merge = (rev: string) => App.Merge(rev)
-export const rebasePlan = (rev: string) => App.RebasePlan(rev)
-export const rebase = (rev: string) => App.Rebase(rev)
-export const abortPlan = () => App.AbortPlan()
-export const abort = () => App.Abort()
-export const continueOp = () => App.Continue()
-export const conflictFor = (path: string) => App.ConflictFor(path) as unknown as Promise<Conflict>
-export const resolveWith = (side: 'ours' | 'theirs', paths: string[]) => App.ResolveWith(side, paths)
-export const markResolved = (paths: string[]) => App.MarkResolved(paths)
-export const saveResolution = (path: string, content: string) => App.SaveResolution(path, content)
+export const checkout = (branch: string) => App.Checkout(cur(), branch)
+export const checkoutDetached = (rev: string) => App.CheckoutDetached(cur(), rev)
+export const trackRemote = (remoteRef: string) => App.TrackRemote(cur(), remoteRef)
+export const createBranch = (name: string, rev: string, checkoutIt: boolean) => App.CreateBranch(cur(), name, rev, checkoutIt)
+export const renameBranch = (from: string, to: string) => App.RenameBranch(cur(), from, to)
+export const deleteBranchPlan = (name: string, force: boolean) => App.DeleteBranchPlan(cur(), name, force)
+export const deleteBranch = (name: string, force: boolean) => App.DeleteBranch(cur(), name, force)
+export const merge = (rev: string) => App.Merge(cur(), rev)
+export const rebasePlan = (rev: string) => App.RebasePlan(cur(), rev)
+export const rebase = (rev: string) => App.Rebase(cur(), rev)
+export const abortPlan = () => App.AbortPlan(cur())
+export const abort = () => App.Abort(cur())
+export const continueOp = () => App.Continue(cur())
+export const conflictFor = (path: string) => App.ConflictFor(cur(), path) as unknown as Promise<Conflict>
+export const resolveWith = (side: 'ours' | 'theirs', paths: string[]) => App.ResolveWith(cur(), side, paths)
+export const markResolved = (paths: string[]) => App.MarkResolved(cur(), paths)
+export const saveResolution = (path: string, content: string) => App.SaveResolution(cur(), path, content)
 
 export type PullMode = 'ff-only' | 'rebase' | 'merge'
 
-export const fetchPlan = () => App.FetchPlan()
-export const fetchAll = () => App.Fetch()
-export const pullPlan = (mode: PullMode) => App.PullPlan(mode)
-export const pull = (mode: PullMode) => App.Pull(mode)
-export const pushPlan = () => App.PushPlan()
-export const push = () => App.Push()
-export const publishPlan = (remote: string) => App.PublishPlan(remote)
-export const publish = (remote: string) => App.Publish(remote)
+export const fetchPlan = () => App.FetchPlan(cur())
+export const fetchAll = () => App.Fetch(cur())
+export const pullPlan = (mode: PullMode) => App.PullPlan(cur(), mode)
+export const pull = (mode: PullMode) => App.Pull(cur(), mode)
+export const pushPlan = () => App.PushPlan(cur())
+export const push = () => App.Push(cur())
+export const publishPlan = (remote: string) => App.PublishPlan(cur(), remote)
+export const publish = (remote: string) => App.Publish(cur(), remote)
 
 export type ResetMode = 'soft' | 'mixed' | 'hard'
 
-export const stashPlan = (msg: string, untracked: boolean) => App.StashPlan(msg, untracked)
-export const stash = (msg: string, untracked: boolean) => App.Stash(msg, untracked)
-export const stashApply = (hash: string) => App.StashApply(hash)
-export const stashPop = (hash: string) => App.StashPop(hash)
-export const stashDropPlan = (hash: string) => App.StashDropPlan(hash)
-export const stashDrop = (hash: string) => App.StashDrop(hash)
-export const cherryPick = (hash: string) => App.CherryPick(hash)
-export const revert = (hash: string) => App.Revert(hash)
-export const resetPlan = (mode: ResetMode, hash: string) => App.ResetPlan(mode, hash)
-export const reset = (mode: ResetMode, hash: string) => App.Reset(mode, hash)
-export const tagPlan = (name: string, hash: string, msg: string, annotated: boolean) => App.TagPlan(name, hash, msg, annotated)
+export const stashPlan = (msg: string, untracked: boolean) => App.StashPlan(cur(), msg, untracked)
+export const stash = (msg: string, untracked: boolean) => App.Stash(cur(), msg, untracked)
+export const stashApply = (hash: string) => App.StashApply(cur(), hash)
+export const stashPop = (hash: string) => App.StashPop(cur(), hash)
+export const stashDropPlan = (hash: string) => App.StashDropPlan(cur(), hash)
+export const stashDrop = (hash: string) => App.StashDrop(cur(), hash)
+export const cherryPick = (hash: string) => App.CherryPick(cur(), hash)
+export const revert = (hash: string) => App.Revert(cur(), hash)
+export const resetPlan = (mode: ResetMode, hash: string) => App.ResetPlan(cur(), mode, hash)
+export const reset = (mode: ResetMode, hash: string) => App.Reset(cur(), mode, hash)
+export const tagPlan = (name: string, hash: string, msg: string, annotated: boolean) => App.TagPlan(cur(), name, hash, msg, annotated)
 export const createTag = (name: string, hash: string, msg: string, annotated: boolean) =>
-  App.CreateTag(name, hash, msg, annotated)
-export const deleteTagPlan = (name: string) => App.DeleteTagPlan(name)
-export const deleteTag = (name: string) => App.DeleteTag(name)
-export const pushTagPlan = (remote: string, name: string) => App.PushTagPlan(remote, name)
-export const pushTag = (remote: string, name: string) => App.PushTag(remote, name)
+  App.CreateTag(cur(), name, hash, msg, annotated)
+export const deleteTagPlan = (name: string) => App.DeleteTagPlan(cur(), name)
+export const deleteTag = (name: string) => App.DeleteTag(cur(), name)
+export const pushTagPlan = (remote: string, name: string) => App.PushTagPlan(cur(), remote, name)
+export const pushTag = (remote: string, name: string) => App.PushTag(cur(), remote, name)

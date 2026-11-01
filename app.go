@@ -1,133 +1,276 @@
 package main
 
+//go:generate go run ./internal/genbind
+
 import (
 	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
 	"log"
+	"os"
 	"path/filepath"
+	"slices"
+	"sync"
+	"time"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
 	"kraken/internal/git"
-	"kraken/internal/graph"
-	"kraken/internal/watch"
 )
 
-// App is the bridge between the frontend and the repository.
+// App is the bridge between the frontend and the open repositories. Each
+// repository is a Session (a tab); the methods in app_bind_gen.go forward to
+// the session named by their first argument.
 type App struct {
-	ctx         context.Context
-	repo        *git.Repo
-	watcher     *watch.Watcher // .git: refs, HEAD, index
-	treeWatcher *watch.Watcher // working tree files
-	log         commandLog
+	ctx     context.Context
+	initial string // repository given on the command line, if any
+
+	mu       sync.Mutex
+	sessions map[string]*Session // by id (the repository root)
+	state    appState
 }
 
-// History is everything the graph view needs.
-type History struct {
-	Name     string        `json:"name"`
-	Root     string        `json:"root"`
-	Commits  []git.Commit  `json:"commits"`
-	Rows     []graph.Row   `json:"rows"`
-	Refs     []git.Ref     `json:"refs"`
-	Head     git.Head      `json:"head"`
-	Branches []git.Branch  `json:"branches"`
-	Stashes  []git.Stash   `json:"stashes"`
-	Op       git.Operation `json:"op"` // merge/rebase in progress, if any
-	Remotes  []string      `json:"remotes"`
-	// LastFetch is when the remotes were last fetched (unix seconds, 0 = never).
-	LastFetch int64 `json:"lastFetch"`
+// Tab is an open repository.
+type Tab struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	Path string `json:"path"`
 }
 
-func NewApp(repo *git.Repo) *App {
-	return &App{repo: repo}
+// Tabs is the tab bar: open repositories in order and the active one.
+type Tabs struct {
+	List   []Tab  `json:"list"`
+	Active string `json:"active"`
+}
+
+// Recent is a repository opened before.
+type Recent struct {
+	Path   string `json:"path"`
+	Name   string `json:"name"`
+	Opened int64  `json:"opened"` // unix seconds
+}
+
+// appState is persisted between runs.
+type appState struct {
+	Tabs   []string `json:"tabs"` // repository roots, in tab order
+	Active string   `json:"active"`
+	Recent []Recent `json:"recent"` // most recent first
+}
+
+const maxRecent = 15
+
+func NewApp(initial string) *App {
+	return &App{initial: initial, sessions: map[string]*Session{}}
 }
 
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
-	a.repo.Observe(func(ev git.Event) {
-		a.log.record(ev)
-		runtime.EventsEmit(ctx, "git:command", ev)
-	})
-	w, err := watch.Start(a.repo.GitDir, func() {
-		runtime.EventsEmit(ctx, "repo:changed")
-	})
-	if err != nil {
-		log.Printf("auto-refresh disabled: %v", err)
+	a.loadState()
+	saved, active := a.state.Tabs, a.state.Active
+	a.state.Tabs = nil
+	for _, p := range saved {
+		if _, err := a.open(p); err != nil {
+			log.Printf("not reopening %s: %v", p, err)
+		}
 	}
-	a.watcher = w
-	go a.watchWorktree() // walking a large tree shouldn't delay the window
+	if a.initial != "" {
+		if t, err := a.open(a.initial); err == nil {
+			active = t.ID
+		}
+	}
+	if _, ok := a.sessions[active]; ok {
+		a.state.Active = active
+	} else if len(a.state.Tabs) > 0 {
+		a.state.Active = a.state.Tabs[0]
+	}
+	a.saveState()
 }
 
 func (a *App) shutdown(context.Context) {
-	for _, w := range []*watch.Watcher{a.watcher, a.treeWatcher} {
-		if w != nil {
-			w.Close()
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for _, s := range a.sessions {
+		s.close()
+	}
+}
+
+func (a *App) session(id string) (*Session, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if s, ok := a.sessions[id]; ok {
+		return s, nil
+	}
+	return nil, fmt.Errorf("el repositorio %s no está abierto", id)
+}
+
+// open starts a session for the repository containing path, or returns the
+// existing tab when it's already open.
+func (a *App) open(path string) (Tab, error) {
+	repo, err := git.Open(a.ctx, path)
+	if err != nil {
+		return Tab{}, err
+	}
+	id := repo.Root
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if _, ok := a.sessions[id]; !ok {
+		a.sessions[id] = newSession(a.ctx, id, repo)
+		a.state.Tabs = append(a.state.Tabs, id)
+	}
+	a.touchRecent(id)
+	return tabFor(id), nil
+}
+
+func tabFor(root string) Tab {
+	return Tab{ID: root, Name: filepath.Base(root), Path: root}
+}
+
+// GetTabs returns the open tabs and the active one.
+func (a *App) GetTabs() Tabs {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	t := Tabs{List: []Tab{}, Active: a.state.Active}
+	for _, id := range a.state.Tabs {
+		t.List = append(t.List, tabFor(id))
+	}
+	return t
+}
+
+// OpenRepo opens path in a new tab (or focuses its tab) and activates it.
+func (a *App) OpenRepo(path string) (Tab, error) {
+	t, err := a.open(path)
+	if err != nil {
+		return Tab{}, err
+	}
+	a.mu.Lock()
+	a.state.Active = t.ID
+	a.mu.Unlock()
+	a.saveState()
+	return t, nil
+}
+
+// CloseRepo closes a tab.
+func (a *App) CloseRepo(id string) {
+	a.mu.Lock()
+	if s, ok := a.sessions[id]; ok {
+		s.close()
+		delete(a.sessions, id)
+	}
+	i := slices.Index(a.state.Tabs, id)
+	if i >= 0 {
+		a.state.Tabs = slices.Delete(a.state.Tabs, i, i+1)
+	}
+	if a.state.Active == id {
+		a.state.Active = ""
+		if len(a.state.Tabs) > 0 {
+			a.state.Active = a.state.Tabs[min(max(i, 0), len(a.state.Tabs)-1)]
 		}
 	}
+	a.mu.Unlock()
+	a.saveState()
 }
 
-// LoadHistory reads the full commit graph.
-func (a *App) LoadHistory() (*History, error) {
-	commits, err := a.repo.Log(a.ctx)
-	if err != nil {
-		return nil, err
+// SetActive remembers which tab is in front.
+func (a *App) SetActive(id string) {
+	a.mu.Lock()
+	if _, ok := a.sessions[id]; ok {
+		a.state.Active = id
+		a.touchRecent(id)
 	}
-	refs, err := a.repo.Refs(a.ctx)
-	if err != nil {
-		return nil, err
-	}
-	head, err := a.repo.Head(a.ctx)
-	if err != nil {
-		return nil, err
-	}
-	branches, err := a.repo.Branches(a.ctx)
-	if err != nil {
-		return nil, err
-	}
-	stashes, err := a.repo.Stashes(a.ctx)
-	if err != nil {
-		return nil, err
-	}
-	remotes, err := a.repo.Remotes(a.ctx)
-	if err != nil {
-		return nil, err
-	}
-	return &History{
-		Name:      filepath.Base(a.repo.Root),
-		Root:      a.repo.Root,
-		Commits:   commits,
-		Rows:      graph.Layout(commits),
-		Refs:      refs,
-		Head:      head,
-		Branches:  branches,
-		Stashes:   stashes,
-		Op:        a.repo.Operation(a.ctx),
-		Remotes:   remotes,
-		LastFetch: a.repo.LastFetch(),
-	}, nil
+	a.mu.Unlock()
+	a.saveState()
 }
 
-// CommitDetail returns metadata and changed files of one commit. For a
-// stash it also lists the untracked files it saved.
-func (a *App) CommitDetail(hash string) (*git.CommitDetail, error) {
-	d, err := a.repo.Show(a.ctx, hash)
-	if err != nil || !a.isStash(hash) {
-		return d, err
+// MoveTab reorders the tab bar.
+func (a *App) MoveTab(id string, to int) {
+	a.mu.Lock()
+	if i := slices.Index(a.state.Tabs, id); i >= 0 && to >= 0 && to < len(a.state.Tabs) {
+		a.state.Tabs = slices.Insert(slices.Delete(a.state.Tabs, i, i+1), to, id)
 	}
-	untracked, err := a.repo.StashUntracked(a.ctx, hash)
-	d.Files = append(d.Files, untracked...)
-	return d, err
+	a.mu.Unlock()
+	a.saveState()
 }
 
-// FileDiff returns the unified diff of one file in a commit (or stash).
-func (a *App) FileDiff(hash, path, oldPath string) (string, error) {
-	diff, err := a.repo.Diff(a.ctx, hash, path, oldPath)
-	if err == nil && diff == "" && a.isStash(hash) {
-		return a.repo.StashUntrackedDiff(a.ctx, hash, path)
+// Recents lists previously opened repositories that still exist.
+func (a *App) Recents() []Recent {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	out := []Recent{}
+	for _, r := range a.state.Recent {
+		if fi, err := os.Stat(r.Path); err == nil && fi.IsDir() {
+			out = append(out, r)
+		}
 	}
-	return diff, err
+	return out
 }
 
-// CommandLog returns the git commands run so far, oldest first.
-func (a *App) CommandLog() []git.Event {
-	return a.log.snapshot()
+// ForgetRecent removes a repository from the recent list.
+func (a *App) ForgetRecent(path string) {
+	a.mu.Lock()
+	a.state.Recent = slices.DeleteFunc(a.state.Recent, func(r Recent) bool { return r.Path == path })
+	a.mu.Unlock()
+	a.saveState()
+}
+
+// PickFolder shows a native folder chooser; "" when cancelled.
+func (a *App) PickFolder() (string, error) {
+	home, _ := os.UserHomeDir()
+	return runtime.OpenDirectoryDialog(a.ctx, runtime.OpenDialogOptions{
+		Title:            "Abrir repositorio",
+		DefaultDirectory: home,
+	})
+}
+
+// touchRecent moves root to the front of the recent list. Caller holds mu.
+func (a *App) touchRecent(root string) {
+	a.state.Recent = slices.DeleteFunc(a.state.Recent, func(r Recent) bool { return r.Path == root })
+	a.state.Recent = slices.Insert(a.state.Recent, 0, Recent{Path: root, Name: filepath.Base(root), Opened: time.Now().Unix()})
+	if len(a.state.Recent) > maxRecent {
+		a.state.Recent = a.state.Recent[:maxRecent]
+	}
+}
+
+func statePath() (string, error) {
+	dir, err := os.UserConfigDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "kraken", "state.json"), nil
+}
+
+func (a *App) loadState() {
+	p, err := statePath()
+	if err != nil {
+		return
+	}
+	b, err := os.ReadFile(p)
+	if errors.Is(err, os.ErrNotExist) {
+		return
+	}
+	if err == nil {
+		err = json.Unmarshal(b, &a.state)
+	}
+	if err != nil {
+		log.Printf("ignoring saved state: %v", err)
+	}
+}
+
+func (a *App) saveState() {
+	a.mu.Lock()
+	b, err := json.MarshalIndent(a.state, "", "  ")
+	a.mu.Unlock()
+	p, perr := statePath()
+	if err == nil {
+		err = perr
+	}
+	if err == nil {
+		err = os.MkdirAll(filepath.Dir(p), 0o755)
+	}
+	if err == nil {
+		err = os.WriteFile(p, b, 0o644)
+	}
+	if err != nil {
+		log.Printf("saving state: %v", err)
+	}
 }

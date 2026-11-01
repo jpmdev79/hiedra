@@ -6,7 +6,6 @@ import (
 	"flag"
 	"fmt"
 	"os"
-	"path/filepath"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -25,29 +24,36 @@ func main() {
 		flag.PrintDefaults()
 	}
 	flag.Parse()
-	path := "."
+	// An explicit path must be a repository; without one, the current
+	// directory is opened if it is one, otherwise the saved tabs or the
+	// recent list are shown.
+	initial := ""
 	if flag.NArg() > 0 {
-		path = flag.Arg(0)
-	}
-
-	// Validate before detaching so a bad path is reported in the terminal.
-	repo, err := git.Open(context.Background(), path)
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "kraken:", err)
-		os.Exit(1)
+		repo, err := git.Open(context.Background(), flag.Arg(0))
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "kraken:", err)
+			os.Exit(1)
+		}
+		initial = repo.Root
+	} else if repo, err := git.Open(context.Background(), "."); err == nil {
+		initial = repo.Root
 	}
 	if !*foreground {
-		detached, err := detach([]string{repo.Root})
+		var args []string
+		if initial != "" {
+			args = []string{initial}
+		}
+		detached, err := detach(args)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "kraken: cannot run in background, staying attached:", err)
 		} else if detached {
 			return
 		}
 	}
-	app := NewApp(repo)
+	app := NewApp(initial)
 
-	err = wails.Run(&options.App{
-		Title:            "Kraken — " + filepath.Base(repo.Root),
+	err := wails.Run(&options.App{
+		Title:            "Kraken",
 		Width:            1400,
 		Height:           900,
 		MinWidth:         800,

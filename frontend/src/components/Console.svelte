@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { commands, clearCommands, startCommandFeed } from '../lib/commands.svelte'
+  import { commands, clearCommands, loadCommands } from '../lib/commands.svelte'
   import type { CommandEvent } from '../lib/api'
   import Icon from './Icon.svelte'
   import { untrack } from 'svelte'
@@ -28,8 +28,9 @@
 
   $effect(() => savePref('open', open))
   $effect(() => savePref('reads', showReads))
+  // The console is remounted per tab, so this loads that tab's log.
   $effect(() => {
-    startCommandFeed()
+    loadCommands()
   })
 
   const visible = $derived(commands.list.filter((c) => showReads || c.write))

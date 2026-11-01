@@ -1,2 +1,13 @@
-// Commit message draft, kept while the user browses other commits.
-export const draft = $state({ summary: '', body: '', amend: false })
+// Commit message drafts per tab, kept while browsing other commits or tabs.
+export interface Draft {
+  summary: string
+  body: string
+  amend: boolean
+}
+
+const drafts = $state<Record<string, Draft>>({})
+
+export function draftFor(tab: string): Draft {
+  drafts[tab] ??= { summary: '', body: '', amend: false }
+  return drafts[tab]
+}

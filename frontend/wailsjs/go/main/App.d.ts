@@ -3,116 +3,132 @@
 import {git} from '../models';
 import {main} from '../models';
 
-export function Abort():Promise<void>;
+export function Abort(arg1:string):Promise<void>;
 
-export function AbortPlan():Promise<string>;
+export function AbortPlan(arg1:string):Promise<string>;
 
-export function ApplyHunk(arg1:string,arg2:number,arg3:string):Promise<void>;
+export function ApplyHunk(arg1:string,arg2:string,arg3:number,arg4:string):Promise<void>;
 
-export function Checkout(arg1:string):Promise<void>;
+export function Checkout(arg1:string,arg2:string):Promise<void>;
 
-export function CheckoutDetached(arg1:string):Promise<void>;
+export function CheckoutDetached(arg1:string,arg2:string):Promise<void>;
 
-export function CherryPick(arg1:string):Promise<void>;
+export function CherryPick(arg1:string,arg2:string):Promise<void>;
 
-export function CommandLog():Promise<Array<git.Event>>;
+export function CloseRepo(arg1:string):Promise<void>;
 
-export function Commit(arg1:string,arg2:string,arg3:boolean,arg4:boolean):Promise<void>;
+export function CommandLog(arg1:string):Promise<Array<git.Event>>;
 
-export function CommitDetail(arg1:string):Promise<git.CommitDetail>;
+export function Commit(arg1:string,arg2:string,arg3:string,arg4:boolean,arg5:boolean):Promise<void>;
 
-export function ConflictFor(arg1:string):Promise<git.Conflict>;
+export function CommitDetail(arg1:string,arg2:string):Promise<git.CommitDetail>;
 
-export function Continue():Promise<void>;
+export function ConflictFor(arg1:string,arg2:string):Promise<git.Conflict>;
 
-export function CreateBranch(arg1:string,arg2:string,arg3:boolean):Promise<void>;
+export function Continue(arg1:string):Promise<void>;
 
-export function CreateTag(arg1:string,arg2:string,arg3:string,arg4:boolean):Promise<void>;
+export function CreateBranch(arg1:string,arg2:string,arg3:string,arg4:boolean):Promise<void>;
 
-export function DeleteBranch(arg1:string,arg2:boolean):Promise<void>;
+export function CreateTag(arg1:string,arg2:string,arg3:string,arg4:string,arg5:boolean):Promise<void>;
 
-export function DeleteBranchPlan(arg1:string,arg2:boolean):Promise<string>;
+export function DeleteBranch(arg1:string,arg2:string,arg3:boolean):Promise<void>;
 
-export function DeleteTag(arg1:string):Promise<void>;
+export function DeleteBranchPlan(arg1:string,arg2:string,arg3:boolean):Promise<string>;
 
-export function DeleteTagPlan(arg1:string):Promise<string>;
+export function DeleteTag(arg1:string,arg2:string):Promise<void>;
 
-export function Discard(arg1:Array<string>):Promise<void>;
+export function DeleteTagPlan(arg1:string,arg2:string):Promise<string>;
 
-export function DiscardPlan(arg1:Array<string>):Promise<Array<string>>;
+export function Discard(arg1:string,arg2:Array<string>):Promise<void>;
 
-export function Fetch():Promise<void>;
+export function DiscardPlan(arg1:string,arg2:Array<string>):Promise<Array<string>>;
 
-export function FetchPlan():Promise<string>;
+export function Fetch(arg1:string):Promise<void>;
 
-export function FileDiff(arg1:string,arg2:string,arg3:string):Promise<string>;
+export function FetchPlan(arg1:string):Promise<string>;
 
-export function HunkPlan(arg1:string,arg2:number,arg3:string):Promise<string>;
+export function FileDiff(arg1:string,arg2:string,arg3:string,arg4:string):Promise<string>;
 
-export function LastCommitMessage():Promise<string>;
+export function ForgetRecent(arg1:string):Promise<void>;
 
-export function LoadHistory():Promise<main.History>;
+export function GetTabs():Promise<main.Tabs>;
 
-export function MarkResolved(arg1:Array<string>):Promise<void>;
+export function HunkPlan(arg1:string,arg2:string,arg3:number,arg4:string):Promise<string>;
 
-export function Merge(arg1:string):Promise<void>;
+export function LastCommitMessage(arg1:string):Promise<string>;
 
-export function Publish(arg1:string):Promise<void>;
+export function LoadHistory(arg1:string):Promise<main.History>;
 
-export function PublishPlan(arg1:string):Promise<string>;
+export function MarkResolved(arg1:string,arg2:Array<string>):Promise<void>;
 
-export function Pull(arg1:string):Promise<void>;
+export function Merge(arg1:string,arg2:string):Promise<void>;
 
-export function PullPlan(arg1:string):Promise<string>;
+export function MoveTab(arg1:string,arg2:number):Promise<void>;
 
-export function Push():Promise<void>;
+export function OpenRepo(arg1:string):Promise<main.Tab>;
 
-export function PushPlan():Promise<string>;
+export function PickFolder():Promise<string>;
 
-export function PushTag(arg1:string,arg2:string):Promise<void>;
+export function Publish(arg1:string,arg2:string):Promise<void>;
 
-export function PushTagPlan(arg1:string,arg2:string):Promise<string>;
+export function PublishPlan(arg1:string,arg2:string):Promise<string>;
 
-export function Rebase(arg1:string):Promise<void>;
+export function Pull(arg1:string,arg2:string):Promise<void>;
 
-export function RebasePlan(arg1:string):Promise<string>;
+export function PullPlan(arg1:string,arg2:string):Promise<string>;
 
-export function RenameBranch(arg1:string,arg2:string):Promise<void>;
+export function Push(arg1:string):Promise<void>;
 
-export function Reset(arg1:string,arg2:string):Promise<void>;
+export function PushPlan(arg1:string):Promise<string>;
 
-export function ResetPlan(arg1:string,arg2:string):Promise<string>;
+export function PushTag(arg1:string,arg2:string,arg3:string):Promise<void>;
 
-export function ResolveWith(arg1:string,arg2:Array<string>):Promise<void>;
+export function PushTagPlan(arg1:string,arg2:string,arg3:string):Promise<string>;
 
-export function Revert(arg1:string):Promise<void>;
+export function Rebase(arg1:string,arg2:string):Promise<void>;
 
-export function SaveResolution(arg1:string,arg2:string):Promise<void>;
+export function RebasePlan(arg1:string,arg2:string):Promise<string>;
 
-export function Stage(arg1:Array<string>):Promise<void>;
+export function Recents():Promise<Array<main.Recent>>;
 
-export function StageAll():Promise<void>;
+export function RenameBranch(arg1:string,arg2:string,arg3:string):Promise<void>;
 
-export function Stash(arg1:string,arg2:boolean):Promise<void>;
+export function Reset(arg1:string,arg2:string,arg3:string):Promise<void>;
 
-export function StashApply(arg1:string):Promise<void>;
+export function ResetPlan(arg1:string,arg2:string,arg3:string):Promise<string>;
 
-export function StashDrop(arg1:string):Promise<void>;
+export function ResolveWith(arg1:string,arg2:string,arg3:Array<string>):Promise<void>;
 
-export function StashDropPlan(arg1:string):Promise<string>;
+export function Revert(arg1:string,arg2:string):Promise<void>;
 
-export function StashPlan(arg1:string,arg2:boolean):Promise<string>;
+export function SaveResolution(arg1:string,arg2:string,arg3:string):Promise<void>;
 
-export function StashPop(arg1:string):Promise<void>;
+export function SetActive(arg1:string):Promise<void>;
 
-export function Status():Promise<git.Status>;
+export function Stage(arg1:string,arg2:Array<string>):Promise<void>;
 
-export function TagPlan(arg1:string,arg2:string,arg3:string,arg4:boolean):Promise<string>;
+export function StageAll(arg1:string):Promise<void>;
 
-export function TrackRemote(arg1:string):Promise<void>;
+export function Stash(arg1:string,arg2:string,arg3:boolean):Promise<void>;
 
-export function Unstage(arg1:Array<string>):Promise<void>;
+export function StashApply(arg1:string,arg2:string):Promise<void>;
 
-export function UnstageAll():Promise<void>;
+export function StashDrop(arg1:string,arg2:string):Promise<void>;
 
-export function WorkingDiff(arg1:git.Change,arg2:boolean):Promise<string>;
+export function StashDropPlan(arg1:string,arg2:string):Promise<string>;
+
+export function StashPlan(arg1:string,arg2:string,arg3:boolean):Promise<string>;
+
+export function StashPop(arg1:string,arg2:string):Promise<void>;
+
+export function Status(arg1:string):Promise<git.Status>;
+
+export function TagPlan(arg1:string,arg2:string,arg3:string,arg4:string,arg5:boolean):Promise<string>;
+
+export function TrackRemote(arg1:string,arg2:string):Promise<void>;
+
+export function Unstage(arg1:string,arg2:Array<string>):Promise<void>;
+
+export function UnstageAll(arg1:string):Promise<void>;
+
+export function WorkingDiff(arg1:string,arg2:git.Change,arg3:boolean):Promise<string>;

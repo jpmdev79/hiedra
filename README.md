@@ -31,13 +31,20 @@ WAILS_DEV_ALLOWED_HOSTS=wails.localhost \
   wails dev -tags webkit2_41 -appargs ~/projects/some-repo  # live reload, also at http://localhost:34115
 wails build -tags webkit2_41                              # -> build/bin/kraken
 go test ./internal/...
+go generate ./...   # after adding/changing exported Session methods
 ```
+
+Each open repository (tab) is a `Session`; `app_bind_gen.go` is generated
+from its exported methods so every bound call takes the tab id first.
+Tabs and recent repositories are saved in `~/.config/kraken/state.json`.
 
 ## Layout
 
 | Path | Purpose |
 |---|---|
-| `main.go`, `app.go` | entry point; methods bound to the frontend |
+| `main.go`, `app.go` | entry point; tabs, recent repos, persisted state |
+| `session*.go` | one open repository: everything the UI can do with it |
+| `internal/genbind` | generates `app_bind_gen.go` (tab-id wrappers for Wails) |
 | `internal/git` | wrapper over the git CLI (log, refs, show, diff) |
 | `internal/graph` | lane layout of the commit graph (pure, unit tested) |
 | `internal/watch` | fsnotify watcher on `.git` with debounce |
