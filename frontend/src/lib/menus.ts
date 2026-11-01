@@ -56,7 +56,28 @@ export function commitItems(h: History, hash: string): MenuItem[] {
     { label: `Merge ${short} en ${current || 'HEAD'}`, action: () => act.merge(hash, short), disabled: isHead },
     { label: `Rebase ${current} sobre ${short}`, action: () => act.rebase(hash, short, current), disabled: isHead || !current },
     { separator: true },
+    { label: `Cherry-pick en ${current || 'HEAD'}`, hint: 'copia el commit', action: () => act.cherryPick(hash, short, current || 'HEAD'), disabled: isHead },
+    { label: 'Revert', hint: 'commit que lo deshace', action: () => act.revertCommit(hash, short) },
+    { label: `Reset de ${current || 'HEAD'} a este commit…`, action: () => act.resetTo(hash, short, current), danger: true, disabled: isHead },
+    { separator: true },
+    { label: 'Crear tag aquí…', action: () => act.createTag(hash, short) },
     { label: 'Copiar SHA', hint: short, action: () => navigator.clipboard.writeText(hash) },
+  ]
+}
+
+export function tagItems(h: History, name: string): MenuItem[] {
+  return [
+    { label: `Push del tag ${name}`, action: () => act.pushTag(name, h.remotes ?? []), disabled: !h.remotes?.length },
+    { label: `Borrar tag ${name}`, action: () => act.deleteTag(name), danger: true },
+  ]
+}
+
+export function stashItems(hash: string, label: string): MenuItem[] {
+  return [
+    { label: 'Aplicar', hint: 'conserva el stash', action: () => act.stashApply(hash) },
+    { label: 'Pop', hint: 'aplica y lo borra', action: () => act.stashPop(hash) },
+    { separator: true },
+    { label: 'Borrar stash', action: () => act.stashDrop(hash, label), danger: true },
   ]
 }
 
@@ -67,6 +88,7 @@ export function rowItems(h: History, hash: string): MenuItem[] {
     if (r.target !== hash) continue
     if (r.kind === 'branch') items.push(...branchItems(h, r.name), { separator: true })
     if (r.kind === 'remote') items.push(...remoteItems(h, r.name), { separator: true })
+    if (r.kind === 'tag') items.push(...tagItems(h, r.name), { separator: true })
   }
   // Branch entries already offer "create branch here".
   const commit = commitItems(h, hash).filter((i) => !(items.length && i.label === 'Crear rama aquí…'))

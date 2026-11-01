@@ -21,7 +21,7 @@
   $effect(() => {
     const req = dialog.req
     if (!req) return
-    const out = req.preview ? req.preview(dialog.value.trim(), dialog.checked, dialog.choice) : (req.commands ?? [])
+    const out = req.preview ? req.preview(dialog.value.trim(), dialog.checked, dialog.choice, dialog.extra.trim()) : (req.commands ?? [])
     const id = ++seq
     if (out instanceof Promise) {
       out
@@ -32,7 +32,9 @@
       previewError = false
     }
   })
-  const canConfirm = $derived((!dialog.req?.input || dialog.value.trim() !== '') && !previewError)
+  const canConfirm = $derived(
+    (!dialog.req?.input || dialog.req.input.optional || dialog.value.trim() !== '') && !previewError,
+  )
 
   function onkeydown(e: KeyboardEvent) {
     if (dialog.req && e.key === 'Escape') answer(false)
@@ -68,6 +70,12 @@
             <input type="checkbox" bind:checked={dialog.checked} />
             {dialog.req.checkbox.label}
           </label>
+          {#if dialog.req.extra && dialog.checked}
+            <label class="field">
+              <span class="label">{dialog.req.extra.label}</span>
+              <input bind:value={dialog.extra} placeholder={dialog.req.extra.placeholder} />
+            </label>
+          {/if}
         {/if}
         {#if dialog.req.choice}
           <fieldset>

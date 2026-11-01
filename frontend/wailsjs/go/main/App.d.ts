@@ -13,6 +13,8 @@ export function Checkout(arg1:string):Promise<void>;
 
 export function CheckoutDetached(arg1:string):Promise<void>;
 
+export function CherryPick(arg1:string):Promise<void>;
+
 export function CommandLog():Promise<Array<git.Event>>;
 
 export function Commit(arg1:string,arg2:string,arg3:boolean,arg4:boolean):Promise<void>;
@@ -25,9 +27,15 @@ export function Continue():Promise<void>;
 
 export function CreateBranch(arg1:string,arg2:string,arg3:boolean):Promise<void>;
 
+export function CreateTag(arg1:string,arg2:string,arg3:string,arg4:boolean):Promise<void>;
+
 export function DeleteBranch(arg1:string,arg2:boolean):Promise<void>;
 
 export function DeleteBranchPlan(arg1:string,arg2:boolean):Promise<string>;
+
+export function DeleteTag(arg1:string):Promise<void>;
+
+export function DeleteTagPlan(arg1:string):Promise<string>;
 
 export function Discard(arg1:Array<string>):Promise<void>;
 
@@ -61,13 +69,23 @@ export function Push():Promise<void>;
 
 export function PushPlan():Promise<string>;
 
+export function PushTag(arg1:string,arg2:string):Promise<void>;
+
+export function PushTagPlan(arg1:string,arg2:string):Promise<string>;
+
 export function Rebase(arg1:string):Promise<void>;
 
 export function RebasePlan(arg1:string):Promise<string>;
 
 export function RenameBranch(arg1:string,arg2:string):Promise<void>;
 
+export function Reset(arg1:string,arg2:string):Promise<void>;
+
+export function ResetPlan(arg1:string,arg2:string):Promise<string>;
+
 export function ResolveWith(arg1:string,arg2:Array<string>):Promise<void>;
+
+export function Revert(arg1:string):Promise<void>;
 
 export function SaveResolution(arg1:string,arg2:string):Promise<void>;
 
@@ -75,7 +93,21 @@ export function Stage(arg1:Array<string>):Promise<void>;
 
 export function StageAll():Promise<void>;
 
+export function Stash(arg1:string,arg2:boolean):Promise<void>;
+
+export function StashApply(arg1:string):Promise<void>;
+
+export function StashDrop(arg1:string):Promise<void>;
+
+export function StashDropPlan(arg1:string):Promise<string>;
+
+export function StashPlan(arg1:string,arg2:boolean):Promise<string>;
+
+export function StashPop(arg1:string):Promise<void>;
+
 export function Status():Promise<git.Status>;
+
+export function TagPlan(arg1:string,arg2:string,arg3:string,arg4:boolean):Promise<string>;
 
 export function TrackRemote(arg1:string):Promise<void>;
 

@@ -22,6 +22,10 @@ export function CheckoutDetached(arg1) {
   return window['go']['main']['App']['CheckoutDetached'](arg1);
 }
 
+export function CherryPick(arg1) {
+  return window['go']['main']['App']['CherryPick'](arg1);
+}
+
 export function CommandLog() {
   return window['go']['main']['App']['CommandLog']();
 }
@@ -46,12 +50,24 @@ export function CreateBranch(arg1, arg2, arg3) {
   return window['go']['main']['App']['CreateBranch'](arg1, arg2, arg3);
 }
 
+export function CreateTag(arg1, arg2, arg3, arg4) {
+  return window['go']['main']['App']['CreateTag'](arg1, arg2, arg3, arg4);
+}
+
 export function DeleteBranch(arg1, arg2) {
   return window['go']['main']['App']['DeleteBranch'](arg1, arg2);
 }
 
 export function DeleteBranchPlan(arg1, arg2) {
   return window['go']['main']['App']['DeleteBranchPlan'](arg1, arg2);
+}
+
+export function DeleteTag(arg1) {
+  return window['go']['main']['App']['DeleteTag'](arg1);
+}
+
+export function DeleteTagPlan(arg1) {
+  return window['go']['main']['App']['DeleteTagPlan'](arg1);
 }
 
 export function Discard(arg1) {
@@ -118,6 +134,14 @@ export function PushPlan() {
   return window['go']['main']['App']['PushPlan']();
 }
 
+export function PushTag(arg1, arg2) {
+  return window['go']['main']['App']['PushTag'](arg1, arg2);
+}
+
+export function PushTagPlan(arg1, arg2) {
+  return window['go']['main']['App']['PushTagPlan'](arg1, arg2);
+}
+
 export function Rebase(arg1) {
   return window['go']['main']['App']['Rebase'](arg1);
 }
@@ -130,8 +154,20 @@ export function RenameBranch(arg1, arg2) {
   return window['go']['main']['App']['RenameBranch'](arg1, arg2);
 }
 
+export function Reset(arg1, arg2) {
+  return window['go']['main']['App']['Reset'](arg1, arg2);
+}
+
+export function ResetPlan(arg1, arg2) {
+  return window['go']['main']['App']['ResetPlan'](arg1, arg2);
+}
+
 export function ResolveWith(arg1, arg2) {
   return window['go']['main']['App']['ResolveWith'](arg1, arg2);
+}
+
+export function Revert(arg1) {
+  return window['go']['main']['App']['Revert'](arg1);
 }
 
 export function SaveResolution(arg1, arg2) {
@@ -146,8 +182,36 @@ export function StageAll() {
   return window['go']['main']['App']['StageAll']();
 }
 
+export function Stash(arg1, arg2) {
+  return window['go']['main']['App']['Stash'](arg1, arg2);
+}
+
+export function StashApply(arg1) {
+  return window['go']['main']['App']['StashApply'](arg1);
+}
+
+export function StashDrop(arg1) {
+  return window['go']['main']['App']['StashDrop'](arg1);
+}
+
+export function StashDropPlan(arg1) {
+  return window['go']['main']['App']['StashDropPlan'](arg1);
+}
+
+export function StashPlan(arg1, arg2) {
+  return window['go']['main']['App']['StashPlan'](arg1, arg2);
+}
+
+export function StashPop(arg1) {
+  return window['go']['main']['App']['StashPop'](arg1);
+}
+
 export function Status() {
   return window['go']['main']['App']['Status']();
+}
+
+export function TagPlan(arg1, arg2, arg3, arg4) {
+  return window['go']['main']['App']['TagPlan'](arg1, arg2, arg3, arg4);
 }
 
 export function TrackRemote(arg1) {

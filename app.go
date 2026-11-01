@@ -106,14 +106,25 @@ func (a *App) LoadHistory() (*History, error) {
 	}, nil
 }
 
-// CommitDetail returns metadata and changed files of one commit.
+// CommitDetail returns metadata and changed files of one commit. For a
+// stash it also lists the untracked files it saved.
 func (a *App) CommitDetail(hash string) (*git.CommitDetail, error) {
-	return a.repo.Show(a.ctx, hash)
+	d, err := a.repo.Show(a.ctx, hash)
+	if err != nil || !a.isStash(hash) {
+		return d, err
+	}
+	untracked, err := a.repo.StashUntracked(a.ctx, hash)
+	d.Files = append(d.Files, untracked...)
+	return d, err
 }
 
-// FileDiff returns the unified diff of one file in a commit.
+// FileDiff returns the unified diff of one file in a commit (or stash).
 func (a *App) FileDiff(hash, path, oldPath string) (string, error) {
-	return a.repo.Diff(a.ctx, hash, path, oldPath)
+	diff, err := a.repo.Diff(a.ctx, hash, path, oldPath)
+	if err == nil && diff == "" && a.isStash(hash) {
+		return a.repo.StashUntrackedDiff(a.ctx, hash, path)
+	}
+	return diff, err
 }
 
 // CommandLog returns the git commands run so far, oldest first.

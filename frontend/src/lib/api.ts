@@ -182,3 +182,23 @@ export const pushPlan = () => App.PushPlan()
 export const push = () => App.Push()
 export const publishPlan = (remote: string) => App.PublishPlan(remote)
 export const publish = (remote: string) => App.Publish(remote)
+
+export type ResetMode = 'soft' | 'mixed' | 'hard'
+
+export const stashPlan = (msg: string, untracked: boolean) => App.StashPlan(msg, untracked)
+export const stash = (msg: string, untracked: boolean) => App.Stash(msg, untracked)
+export const stashApply = (hash: string) => App.StashApply(hash)
+export const stashPop = (hash: string) => App.StashPop(hash)
+export const stashDropPlan = (hash: string) => App.StashDropPlan(hash)
+export const stashDrop = (hash: string) => App.StashDrop(hash)
+export const cherryPick = (hash: string) => App.CherryPick(hash)
+export const revert = (hash: string) => App.Revert(hash)
+export const resetPlan = (mode: ResetMode, hash: string) => App.ResetPlan(mode, hash)
+export const reset = (mode: ResetMode, hash: string) => App.Reset(mode, hash)
+export const tagPlan = (name: string, hash: string, msg: string, annotated: boolean) => App.TagPlan(name, hash, msg, annotated)
+export const createTag = (name: string, hash: string, msg: string, annotated: boolean) =>
+  App.CreateTag(name, hash, msg, annotated)
+export const deleteTagPlan = (name: string) => App.DeleteTagPlan(name)
+export const deleteTag = (name: string) => App.DeleteTag(name)
+export const pushTagPlan = (remote: string, name: string) => App.PushTagPlan(remote, name)
+export const pushTag = (remote: string, name: string) => App.PushTag(remote, name)

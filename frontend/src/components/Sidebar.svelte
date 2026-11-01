@@ -3,7 +3,7 @@
   import * as act from '../lib/actions'
   import { relativeDate } from '../lib/format'
   import { openMenu } from '../lib/menu.svelte'
-  import { branchItems, commitItems } from '../lib/menus'
+  import { branchItems, commitItems, stashItems, tagItems } from '../lib/menus'
   import Icon from './Icon.svelte'
 
   let { history, selected, onselect }: {
@@ -97,7 +97,7 @@
               class="item"
               class:selected={selected === t.target}
               onclick={() => onselect(t.target)}
-              oncontextmenu={(e) => openMenu(e, commitItems(history, t.target))}
+              oncontextmenu={(e) => openMenu(e, [...tagItems(history, t.name), { separator: true }, ...commitItems(history, t.target)])}
             >
               <span class="icon"><Icon name="tag" /></span><span class="name">{t.name}</span>
             </button>
@@ -122,7 +122,9 @@
               class="item"
               class:selected={selected === s.hash}
               onclick={() => onselect(s.hash)}
-              title="{s.ref} · {relativeDate(s.time)}"
+              ondblclick={() => act.stashApply(s.hash)}
+              oncontextmenu={(e) => openMenu(e, stashItems(s.hash, s.message.replace(/^On [^:]+: /, '')))}
+              title="{s.ref} · {relativeDate(s.time)} · doble clic: aplicar"
             >
               <span class="icon"><Icon name="stash" /></span>
               <span class="name">{s.message.replace(/^On [^:]+: /, '')}</span>

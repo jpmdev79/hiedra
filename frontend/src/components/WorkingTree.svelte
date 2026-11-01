@@ -5,6 +5,7 @@
   import { draft } from '../lib/draft.svelte'
   import DiffView, { type HunkAction } from './DiffView.svelte'
   import Icon from './Icon.svelte'
+  import { stashChanges } from '../lib/actions'
 
   let { status, hasHead, onresolve }: {
     status: Status
@@ -275,6 +276,15 @@
         <input type="checkbox" bind:checked={draft.amend} onchange={toggleAmend} disabled={!hasHead} />
         Amend
       </label>
+      <button
+        type="button"
+        class="secondary"
+        disabled={busy || total === 0}
+        onclick={() => stashChanges(status.unstaged.some((c) => c.status === '?'))}
+        title="Guardar los cambios en un stash y limpiar el working tree"
+      >
+        <Icon name="stash" /> Stash
+      </button>
       <span class="hint">Ctrl+Enter</span>
       <button type="submit" class="primary" disabled={!canCommit}>{commitLabel}</button>
     </div>
@@ -530,6 +540,22 @@
     color: var(--fg-faint);
     font-size: 11px;
     margin-left: auto;
+  }
+  .secondary {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--fg);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .secondary:disabled {
+    opacity: 0.45;
+    cursor: default;
   }
   .primary {
     padding: 6px 14px;
