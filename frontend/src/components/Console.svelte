@@ -3,6 +3,12 @@
   import type { CommandEvent } from '../lib/api'
   import Icon from './Icon.svelte'
   import { untrack } from 'svelte'
+  import { prefs, setSize } from '../lib/prefs.svelte'
+  import Splitter from './Splitter.svelte'
+
+  let startHeight = 0
+  const resize = (d: number) =>
+    setSize('console', Math.min(Math.max(startHeight - d, 80), window.innerHeight * 0.7))
 
   // Per-viewer preferences; storage may be unavailable.
   function pref(key: string, fallback: boolean): boolean {
@@ -100,7 +106,10 @@
   }
 </script>
 
-<section class="console" class:open>
+<section class="console" class:open style="--console-h: {prefs.console}px">
+  {#if open}
+    <Splitter direction="row" onstart={() => (startHeight = prefs.console)} ondrag={resize} />
+  {/if}
   <header>
     <button class="title" onclick={() => (open = !open)} aria-expanded={open}>
       <span class="chev" class:rot={open}><Icon name="chevron" /></span>
@@ -171,14 +180,16 @@
 
 <style>
   .console {
-    border-top: 1px solid var(--border);
     background: var(--bg-panel);
     display: flex;
     flex-direction: column;
     flex-shrink: 0;
   }
   .console.open {
-    height: 220px;
+    height: var(--console-h);
+  }
+  .console:not(.open) {
+    border-top: 1px solid var(--border);
   }
   header {
     display: flex;

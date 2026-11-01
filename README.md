@@ -58,5 +58,5 @@ Tabs and recent repositories are saved in `~/.config/kraken/state.json`.
 4. ~~Branches~~: side panel, checkout, create/rename/delete, merge, rebase, 3-pane conflict editor
 5. ~~Remotes~~: fetch, pull (ff-only / rebase / merge), push, publish — always confirmed
 6. ~~Stash, cherry-pick, revert, tags, reset~~
-7. Search/filters, resizable panes, recent repos and tabs
+7. ~~Polish~~: tabs and recent repos, search (Ctrl+F), hide remote branches, resizable panes, side-by-side diff
 8. Git config editor: user, email, remotes and other settings with explanations

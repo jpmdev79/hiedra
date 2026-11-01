@@ -234,7 +234,7 @@
     </label>
   </div>
   <div class="header">
-    <span>Grafo</span><span>Descripción</span><span>Autor</span><span>Fecha</span><span>Commit</span>
+    <span>Grafo</span><span>Descripción</span><span class="author">Autor</span><span class="date">Fecha</span><span>Commit</span>
   </div>
   <div
     class="scroller"
@@ -279,7 +279,7 @@
                   : ''}
               </span>
             </span>
-            <span></span><span></span><span></span>
+            <span class="author"></span><span class="date"></span><span></span>
           </div>
         {:else if !item.wip}
         {@const i = item.i}
@@ -339,6 +339,26 @@
     height: 100%;
     min-width: 0;
     --cols: var(--graph-w) minmax(0, 1fr) 150px 120px 70px;
+    container-type: inline-size;
+  }
+  /* Narrow graph pane: drop author, then date, so the description keeps room. */
+  @container (max-width: 720px) {
+    .header,
+    .row {
+      --cols: var(--graph-w) minmax(120px, 1fr) 110px 64px;
+    }
+    .author {
+      display: none;
+    }
+  }
+  @container (max-width: 520px) {
+    .header,
+    .row {
+      --cols: var(--graph-w) minmax(120px, 1fr) 64px;
+    }
+    .date {
+      display: none;
+    }
   }
   .toolbar {
     display: flex;

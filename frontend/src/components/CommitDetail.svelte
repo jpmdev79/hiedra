@@ -79,7 +79,7 @@
     </section>
 
     <section class="files">
-      <h3>{detail.files?.length ?? 0} ficheros cambiados</h3>
+      <h3>{detail.files?.length ?? 0} {detail.files?.length === 1 ? 'fichero cambiado' : 'ficheros cambiados'}</h3>
       <ul>
         {#each detail.files ?? [] as f}
           <li>

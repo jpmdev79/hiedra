@@ -14,7 +14,8 @@
 
   import { selections } from '../lib/tabs.svelte'
   import { untrack } from 'svelte'
-  import { prefs } from '../lib/prefs.svelte'
+  import { prefs, setSize } from '../lib/prefs.svelte'
+  import Splitter from './Splitter.svelte'
 
   // Mounted once per active tab; id is the tab (repository root).
   let { id }: { id: string } = $props()
@@ -95,6 +96,12 @@
       : null,
   )
 
+  // Pane resizing: sizes are clamped so the graph keeps a usable width.
+  let startSize = 0
+  const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi))
+  const resizeSidebar = (d: number) => setSize('sidebar', clamp(startSize + d, 140, 420))
+  const resizeDetail = (d: number) => setSize('detail', clamp(startSize - d, 320, window.innerWidth - prefs.sidebar - 360))
+
   const opNames: Record<string, string> = {
     merge: 'Merge',
     rebase: 'Rebase',
@@ -173,9 +180,11 @@
   {#if error}
     <p class="error">{error}</p>
   {:else if history}
-    <div class="panes">
+    <div class="panes" style="--sidebar-w: {prefs.sidebar}px; --detail-w: {prefs.detail}px">
       <Sidebar {history} {selected} onselect={(h) => (selected = h)} />
+      <Splitter direction="col" onstart={() => (startSize = prefs.sidebar)} ondrag={resizeSidebar} />
       <GraphView {history} {selected} {wip} onselect={(h) => (selected = h)} />
+      <Splitter direction="col" onstart={() => (startSize = prefs.detail)} ondrag={resizeDetail} />
       <aside>
         {#if selected === WIP && status}
           <WorkingTree {status} hasHead={!!history.head.hash} onresolve={(p) => (resolving = p)} />
@@ -298,7 +307,7 @@
     flex: 1;
     min-height: 0;
     display: grid;
-    grid-template-columns: 210px minmax(0, 1fr) minmax(380px, 38%);
+    grid-template-columns: var(--sidebar-w) 1px minmax(0, 1fr) 1px var(--detail-w);
     grid-template-rows: minmax(0, 1fr);
     overflow: hidden;
     position: relative; /* anchors the merge editor overlay */
@@ -344,7 +353,6 @@
     cursor: default;
   }
   aside {
-    border-left: 1px solid var(--border);
     min-height: 0;
     background: var(--bg-panel);
   }

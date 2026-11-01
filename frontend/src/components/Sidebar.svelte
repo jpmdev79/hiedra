@@ -143,7 +143,6 @@
     height: 100%;
     overflow-y: auto;
     background: var(--bg-panel);
-    border-right: 1px solid var(--border);
     padding: 6px 0;
     font-size: 12.5px;
   }

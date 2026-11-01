@@ -9,6 +9,8 @@
 </script>
 
 <script lang="ts">
+  import { prefs, setSplitDiff } from '../lib/prefs.svelte'
+
   let {
     text,
     hunkActions = [],
@@ -56,6 +58,39 @@
   })
 
   const binary = $derived(/^Binary files /m.test(text))
+
+  // Side-by-side rows: each run of deletions is paired line by line with the
+  // run of additions that follows it; context lines appear on both sides.
+  type Cell = { no?: number; text: string; kind: 'del' | 'add' | 'ctx' }
+  type SplitRow =
+    | { kind: 'hunk'; text: string; hunk: number }
+    | { kind: 'meta'; text: string }
+    | { kind: 'pair'; left?: Cell; right?: Cell }
+
+  const split = $derived.by(() => {
+    const rows: SplitRow[] = []
+    let dels: Cell[] = [], adds: Cell[] = []
+    const flush = () => {
+      for (let i = 0; i < Math.max(dels.length, adds.length); i++) rows.push({ kind: 'pair', left: dels[i], right: adds[i] })
+      dels = []
+      adds = []
+    }
+    for (const l of lines) {
+      if (l.kind === 'del') dels.push({ no: l.oldNo, text: l.text.slice(1), kind: 'del' })
+      else if (l.kind === 'add') adds.push({ no: l.newNo, text: l.text.slice(1), kind: 'add' })
+      else {
+        flush()
+        if (l.kind === 'hunk') rows.push({ kind: 'hunk', text: l.text, hunk: l.hunk! })
+        else if (l.kind === 'meta') rows.push({ kind: 'meta', text: l.text })
+        else {
+          const t = l.text.slice(1)
+          rows.push({ kind: 'pair', left: { no: l.oldNo, text: t, kind: 'ctx' }, right: { no: l.newNo, text: t, kind: 'ctx' } })
+        }
+      }
+    }
+    flush()
+    return rows
+  })
 </script>
 
 <div class="diff">
@@ -64,20 +99,48 @@
   {:else if lines.length === 0}
     <p class="msg">Sin cambios de contenido.</p>
   {:else}
+    <div class="modes" role="group" aria-label="Modo del diff">
+      <button class:on={!prefs.splitDiff} onclick={() => setSplitDiff(false)}>Unificado</button>
+      <button class:on={prefs.splitDiff} onclick={() => setSplitDiff(true)}>Lado a lado</button>
+    </div>
+    {#snippet hunkBar(text: string, hunk: number, span: number)}
+      <tr class="hunk">
+        <td colspan={span}>
+          <div class="hunk-bar">
+            <span class="hunk-text">{text}</span>
+            {#each hunkActions as a}
+              <button class:danger={a.danger} onclick={() => onhunk?.(hunk, a.op)}>{a.label}</button>
+            {/each}
+          </div>
+        </td>
+      </tr>
+    {/snippet}
+    {#if prefs.splitDiff}
+      <table class="split">
+        <colgroup><col class="nocol" /><col /><col class="nocol" /><col /></colgroup>
+        <tbody>
+          {#each split as r}
+            {#if r.kind === 'hunk'}
+              {@render hunkBar(r.text, r.hunk, 4)}
+            {:else if r.kind === 'meta'}
+              <tr class="meta"><td colspan="4" class="code">{r.text}</td></tr>
+            {:else}
+              <tr>
+                <td class="no {r.left?.kind ?? 'empty'}">{r.left?.no ?? ''}</td>
+                <td class="code {r.left?.kind ?? 'empty'}">{r.left?.text ?? ''}</td>
+                <td class="no {r.right?.kind ?? 'empty'}">{r.right?.no ?? ''}</td>
+                <td class="code {r.right?.kind ?? 'empty'}">{r.right?.text ?? ''}</td>
+              </tr>
+            {/if}
+          {/each}
+        </tbody>
+      </table>
+    {:else}
     <table>
       <tbody>
         {#each lines as l}
           {#if l.kind === 'hunk' && hunkActions.length}
-            <tr class="hunk">
-              <td colspan="3">
-                <div class="hunk-bar">
-                  <span class="hunk-text">{l.text}</span>
-                  {#each hunkActions as a}
-                    <button class:danger={a.danger} onclick={() => onhunk?.(l.hunk!, a.op)}>{a.label}</button>
-                  {/each}
-                </div>
-              </td>
-            </tr>
+            {@render hunkBar(l.text, l.hunk!, 3)}
           {:else}
             <tr class={l.kind}>
               <td class="no">{l.oldNo ?? ''}</td>
@@ -88,6 +151,7 @@
         {/each}
       </tbody>
     </table>
+    {/if}
   {/if}
 </div>
 
@@ -163,6 +227,63 @@
   }
   .hunk td {
     padding: 0;
+  }
+  .modes {
+    position: sticky;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    display: flex;
+    justify-content: flex-end;
+    gap: 2px;
+    width: 100cqw;
+    padding: 3px 8px;
+    box-sizing: border-box;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    font-family: var(--sans);
+  }
+  .modes button {
+    padding: 1px 8px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    background: none;
+    color: var(--fg-dim);
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .modes button.on {
+    background: var(--bg-selected);
+    color: var(--fg);
+  }
+  table.split {
+    table-layout: fixed;
+    width: 100%;
+  }
+  .split .nocol {
+    width: 44px;
+  }
+  .split td.code {
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+  .split td.code:nth-child(2) {
+    border-right: 1px solid var(--border);
+  }
+  .split td.del {
+    background: color-mix(in srgb, var(--del) 14%, transparent);
+  }
+  .split td.code.del {
+    color: var(--del-fg);
+  }
+  .split td.add {
+    background: color-mix(in srgb, var(--add) 14%, transparent);
+  }
+  .split td.code.add {
+    color: var(--add-fg);
+  }
+  .split td.empty {
+    background: repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in srgb, var(--border) 50%, transparent) 4px 5px);
   }
   .meta {
     color: var(--fg-faint);
