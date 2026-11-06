@@ -51,6 +51,12 @@ func Start(gitDir string, onChange func()) (*Watcher, error) {
 				if strings.HasSuffix(ev.Name, ".lock") {
 					continue // git renames the lock file into place; we see that event
 				}
+				if ev.Has(fsnotify.Chmod) && !ev.Has(fsnotify.Write) && !ev.Has(fsnotify.Create) {
+					// kqueue (macOS) watches every file in the directory and
+					// reports atime updates as Chmod, so our own git reads
+					// would trigger a refresh, which reads again, forever.
+					continue
+				}
 				if ev.Has(fsnotify.Create) && strings.HasPrefix(ev.Name, refs) {
 					fsw.Add(ev.Name) // no-op unless it is a new directory
 				}
