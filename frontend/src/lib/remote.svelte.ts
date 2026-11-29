@@ -18,7 +18,7 @@ export function explain(err: string): string {
   const e = err.toLowerCase()
   if (e.includes('could not read username') || e.includes('terminal prompts disabled') || e.includes('authentication failed')) {
     return (
-      'Git necesita credenciales HTTPS y Kraken no puede preguntarlas. Configura un credential helper, por ejemplo:\n' +
+      'Git necesita credenciales HTTPS y Hiedra no puede preguntarlas. Configura un credential helper, por ejemplo:\n' +
       '  • Windows (WSL): git config --global credential.helper "/mnt/c/Program Files/Git/mingw64/bin/git-credential-manager.exe"\n' +
       '  • Caché temporal: git config --global credential.helper "cache --timeout=3600"\n' +
       'y haz un fetch una vez desde la terminal para guardar el usuario/token.'
@@ -26,9 +26,9 @@ export function explain(err: string): string {
   }
   if (e.includes('permission denied (publickey)') || e.includes('passphrase')) {
     return (
-      'SSH no ha podido autenticar. Si tu clave tiene passphrase, cárgala en ssh-agent antes de abrir Kraken:\n' +
+      'SSH no ha podido autenticar. Si tu clave tiene passphrase, cárgala en ssh-agent antes de abrir Hiedra:\n' +
       '  eval "$(ssh-agent -s)" && ssh-add\n' +
-      'y lanza kraken desde esa misma terminal. Comprueba también que la clave pública está en tu cuenta del servidor.'
+      'y lanza hiedra desde esa misma terminal. Comprueba también que la clave pública está en tu cuenta del servidor.'
     )
   }
   if (e.includes('host key verification failed')) {

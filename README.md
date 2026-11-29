@@ -1,4 +1,4 @@
-# Kraken
+# Hiedra
 
 Cliente visual de git para repositorios locales, al estilo de GitKraken: grafo de
 ramas, staging por trozos, merge y rebase con editor de conflictos, remotos,
@@ -129,8 +129,8 @@ sudo apt install git libgtk-3-0 libwebkit2gtk-4.1-0
 Instalación:
 
 ```sh
-chmod +x kraken-linux-amd64
-mv kraken-linux-amd64 ~/.local/bin/kraken    # o cualquier carpeta de tu PATH
+chmod +x hiedra-linux-amd64
+mv hiedra-linux-amd64 ~/.local/bin/hiedra    # o cualquier carpeta de tu PATH
 ```
 
 En **WSL2** la ventana se muestra en Windows gracias a WSLg (Windows 10 21H2+ u
@@ -149,7 +149,7 @@ Requisitos:
   credenciales.
 - WebView2, que ya viene con Windows 10 y 11.
 
-Descarga `kraken-windows-amd64.exe` y ejecútalo. Como el ejecutable no está
+Descarga `hiedra-windows-amd64.exe` y ejecútalo. Como el ejecutable no está
 firmado, SmartScreen puede avisar la primera vez («Más información» →
 «Ejecutar de todas formas»).
 
@@ -159,13 +159,13 @@ Usa esta versión para los repositorios que estén en el disco de Windows
 ## Uso
 
 ```sh
-kraken                 # abre el repo de la carpeta actual (o tus pestañas guardadas)
-kraken ~/projects/foo  # abre ese repo (en una pestaña nueva si ya tenías otras)
-kraken -f .            # se queda enganchado a la terminal y muestra los logs
+hiedra                 # abre el repo de la carpeta actual (o tus pestañas guardadas)
+hiedra ~/projects/foo  # abre ese repo (en una pestaña nueva si ya tenías otras)
+hiedra -f .            # se queda enganchado a la terminal y muestra los logs
 ```
 
-En Linux, Kraken se separa de la terminal al arrancar (como `code .`) y te
-devuelve el prompt. Sus mensajes van a `~/.cache/kraken/kraken.log`.
+En Linux, Hiedra se separa de la terminal al arrancar (como `code .`) y te
+devuelve el prompt. Sus mensajes van a `~/.cache/hiedra/hiedra.log`.
 
 ### Flujos habituales
 
@@ -199,11 +199,14 @@ devuelve el prompt. Sus mensajes van a `~/.cache/kraken/kraken.log`.
 
 | Qué | Dónde |
 |---|---|
-| Pestañas abiertas y recientes | `~/.config/kraken/state.json` (Windows: `%AppData%\kraken\state.json`) |
-| Log de la app (Linux) | `~/.cache/kraken/kraken.log` |
-| Tamaños de paneles, modo de diff, filtros | Almacenamiento local de la ventana |
+| Pestañas abiertas y recientes | `~/.config/hiedra/state.json` (Windows: `%AppData%\hiedra\state.json`) |
+| Log de la app (Linux) | `~/.cache/hiedra/hiedra.log` |
+| Tamaños de paneles, modo de diff, filtros, tema | Almacenamiento local de la ventana |
 
-Kraken no guarda contraseñas ni tokens: usa el gestor de credenciales de git.
+La app se llamaba Kraken: al arrancar por primera vez como Hiedra recupera las
+pestañas y recientes de `~/.config/kraken/` si existen.
+
+Hiedra no guarda contraseñas ni tokens: usa el gestor de credenciales de git.
 
 ## Desarrollo
 
@@ -222,7 +225,7 @@ go generate ./...           # tras añadir o cambiar métodos exportados de Sess
 
 # versiones de distribución
 wails build -clean -tags webkit2_41 -platform linux/amd64 -trimpath -ldflags "-s -w"
-wails build -platform windows/amd64 -trimpath -ldflags "-s -w" -o kraken.exe
+wails build -platform windows/amd64 -trimpath -ldflags "-s -w" -o hiedra.exe
 ```
 
 ### Estructura

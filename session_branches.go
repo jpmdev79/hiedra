@@ -3,7 +3,7 @@ package main
 import (
 	"strings"
 
-	"kraken/internal/git"
+	"hiedra/internal/git"
 )
 
 // Checkout switches to a local branch.

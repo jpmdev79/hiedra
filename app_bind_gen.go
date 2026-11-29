@@ -2,7 +2,7 @@
 
 package main
 
-import "kraken/internal/git"
+import "hiedra/internal/git"
 
 // Abort forwards to Session.Abort on tab id.
 func (a *App) Abort(id string) (r0 error) {

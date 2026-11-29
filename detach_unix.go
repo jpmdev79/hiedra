@@ -10,9 +10,9 @@ import (
 )
 
 // detachedEnv marks the background child so it doesn't detach again.
-const detachedEnv = "KRAKEN_DETACHED"
+const detachedEnv = "HIEDRA_DETACHED"
 
-// detach re-runs kraken in its own session, detached from the terminal, so
+// detach re-runs hiedra in its own session, detached from the terminal, so
 // the shell prompt returns immediately (like `code .`). It reports whether the
 // caller should exit. Output of the child goes to a log file, since WebKit is
 // chatty on stderr and real errors are still worth keeping.
@@ -41,15 +41,15 @@ func detach(args []string) (bool, error) {
 	return true, cmd.Process.Release()
 }
 
-// openLog truncates and opens ~/.cache/kraken/kraken.log.
+// openLog truncates and opens ~/.cache/hiedra/hiedra.log.
 func openLog() (*os.File, error) {
 	dir, err := os.UserCacheDir()
 	if err != nil {
 		return nil, err
 	}
-	dir = filepath.Join(dir, "kraken")
+	dir = filepath.Join(dir, "hiedra")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
 	}
-	return os.Create(filepath.Join(dir, "kraken.log"))
+	return os.Create(filepath.Join(dir, "hiedra.log"))
 }

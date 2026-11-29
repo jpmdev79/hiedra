@@ -1,7 +1,18 @@
 // View preferences remembered per machine (browser storage may be missing).
+
+// Move keys saved under the app's old name (kraken.*) to hiedra.*.
+try {
+  for (const k of Object.keys(localStorage)) {
+    if (!k.startsWith('kraken.')) continue
+    const nk = 'hiedra.' + k.slice('kraken.'.length)
+    if (localStorage.getItem(nk) === null) localStorage.setItem(nk, localStorage.getItem(k)!)
+    localStorage.removeItem(k)
+  }
+} catch {}
+
 function load(key: string, fallback: boolean): boolean {
   try {
-    const v = localStorage.getItem(`kraken.${key}`)
+    const v = localStorage.getItem(`hiedra.${key}`)
     return v === null ? fallback : v === '1'
   } catch {
     return fallback
@@ -10,7 +21,7 @@ function load(key: string, fallback: boolean): boolean {
 
 function loadNum(key: string, fallback: number): number {
   try {
-    const v = Number(localStorage.getItem(`kraken.${key}`))
+    const v = Number(localStorage.getItem(`hiedra.${key}`))
     return Number.isFinite(v) && v > 0 ? v : fallback
   } catch {
     return fallback
@@ -19,7 +30,7 @@ function loadNum(key: string, fallback: number): number {
 
 function save(key: string, v: string) {
   try {
-    localStorage.setItem(`kraken.${key}`, v)
+    localStorage.setItem(`hiedra.${key}`, v)
   } catch {}
 }
 
@@ -27,7 +38,7 @@ export type Theme = 'dark' | 'light' | 'system'
 
 function loadTheme(): Theme {
   try {
-    const v = localStorage.getItem('kraken.theme')
+    const v = localStorage.getItem('hiedra.theme')
     return v === 'light' || v === 'system' ? v : 'dark'
   } catch {
     return 'dark'
@@ -60,7 +71,7 @@ export function setSize(key: 'sidebar' | 'detail' | 'console', px: number) {
 export function setHideRemotes(v: boolean) {
   prefs.hideRemotes = v
   try {
-    localStorage.setItem('kraken.hideRemotes', v ? '1' : '0')
+    localStorage.setItem('hiedra.hideRemotes', v ? '1' : '0')
   } catch {}
 }
 

@@ -8,9 +8,9 @@ import (
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
-	"kraken/internal/git"
-	"kraken/internal/graph"
-	"kraken/internal/watch"
+	"hiedra/internal/git"
+	"hiedra/internal/graph"
+	"hiedra/internal/watch"
 )
 
 // Session is one open repository (a tab): its git access, watchers and

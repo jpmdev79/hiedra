@@ -13,7 +13,7 @@
   // Per-viewer preferences; storage may be unavailable.
   function pref(key: string, fallback: boolean): boolean {
     try {
-      const v = localStorage.getItem(`kraken.console.${key}`)
+      const v = localStorage.getItem(`hiedra.console.${key}`)
       return v === null ? fallback : v === '1'
     } catch {
       return fallback
@@ -21,7 +21,7 @@
   }
   function savePref(key: string, v: boolean) {
     try {
-      localStorage.setItem(`kraken.console.${key}`, v ? '1' : '0')
+      localStorage.setItem(`hiedra.console.${key}`, v ? '1' : '0')
     } catch {}
   }
 

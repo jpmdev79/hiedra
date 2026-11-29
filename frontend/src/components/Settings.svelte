@@ -179,7 +179,7 @@
     {
       key: 'credential.helper',
       label: 'Gestor de credenciales',
-      help: 'Programa al que git pide usuario y contraseña/token para remotos HTTPS. Kraken no puede preguntarlos, así que sin gestor fallarán los fetch/push por HTTPS. Para SSH no hace falta.',
+      help: 'Programa al que git pide usuario y contraseña/token para remotos HTTPS. Hiedra no puede preguntarlos, así que sin gestor fallarán los fetch/push por HTTPS. Para SSH no hace falta.',
       presets: [
         {
           value: '/mnt/c/Program\\ Files/Git/mingw64/bin/git-credential-manager.exe',
@@ -193,7 +193,7 @@
     {
       key: 'core.editor',
       label: 'Editor',
-      help: 'Editor que abre git cuando necesita que escribas texto desde la terminal (mensajes de commit sin -m, rebase interactivo). Kraken no lo usa.',
+      help: 'Editor que abre git cuando necesita que escribas texto desde la terminal (mensajes de commit sin -m, rebase interactivo). Hiedra no lo usa.',
       presets: [
         { value: 'code --wait', label: 'VS Code', hint: '--wait hace que git espere a que cierres la pestaña.' },
         { value: 'nano', label: 'nano' },

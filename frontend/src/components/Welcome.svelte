@@ -18,7 +18,7 @@
 <div class="welcome">
   <div class="card">
     <div class="logo"><Logo size={64} /></div>
-    <h1>Kraken</h1>
+    <h1>Hiedra</h1>
     <p>Abre un repositorio git para ver su historial.</p>
     <button class="primary" onclick={pickAndOpen}>Abrir carpeta…</button>
 

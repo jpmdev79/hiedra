@@ -20,7 +20,7 @@
 
   $effect(() => {
     const t = tabs.list.find((t) => t.id === tabs.active)
-    WindowSetTitle(t ? `Kraken — ${t.name}` : 'Kraken')
+    WindowSetTitle(t ? `Hiedra — ${t.name}` : 'Hiedra')
   })
 
   async function addMenu(e: MouseEvent) {

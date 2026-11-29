@@ -1,4 +1,4 @@
-module kraken
+module hiedra
 
 go 1.25.0
 

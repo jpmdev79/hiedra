@@ -1,6 +1,6 @@
 package main
 
-import "kraken/internal/git"
+import "hiedra/internal/git"
 
 // Config lists every configuration entry with its scope and origin.
 func (s *Session) Config() ([]git.ConfigEntry, error) {

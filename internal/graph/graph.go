@@ -9,7 +9,7 @@
 // independently, which keeps virtualised rendering trivial.
 package graph
 
-import "kraken/internal/git"
+import "hiedra/internal/git"
 
 // Segment is a line within one half of a row, between two lane columns.
 type Segment struct {

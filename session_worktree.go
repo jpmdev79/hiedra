@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strings"
 
-	"kraken/internal/git"
-	"kraken/internal/watch"
+	"hiedra/internal/git"
+	"hiedra/internal/watch"
 )
 
 // watchWorktree emits "worktree:changed" when files change outside .git, so

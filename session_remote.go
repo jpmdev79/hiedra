@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"kraken/internal/git"
+	"hiedra/internal/git"
 )
 
 // remoteTimeout bounds network operations so an unreachable server can't

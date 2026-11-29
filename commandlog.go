@@ -3,7 +3,7 @@ package main
 import (
 	"sync"
 
-	"kraken/internal/git"
+	"hiedra/internal/git"
 )
 
 // maxLoggedCommands bounds the history kept for the console.

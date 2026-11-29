@@ -1,7 +1,7 @@
 package main
 
 import (
-	"kraken/internal/git"
+	"hiedra/internal/git"
 )
 
 // --- stash -------------------------------------------------------------------

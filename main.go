@@ -13,7 +13,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
 
-	"kraken/internal/git"
+	"hiedra/internal/git"
 )
 
 //go:embed all:frontend/dist
@@ -22,7 +22,7 @@ var assets embed.FS
 func main() {
 	foreground := flag.Bool("f", false, "stay attached to the terminal (show logs)")
 	flag.Usage = func() {
-		fmt.Fprintln(os.Stderr, "usage: kraken [-f] [path-to-repo]")
+		fmt.Fprintln(os.Stderr, "usage: hiedra [-f] [path-to-repo]")
 		flag.PrintDefaults()
 	}
 	flag.Parse()
@@ -31,13 +31,13 @@ func main() {
 	// recent list are shown.
 	initial, startupErr := "", ""
 	if _, err := exec.LookPath("git"); err != nil {
-		startupErr = "No se encuentra git. Instálalo (en Windows, Git for Windows: https://git-scm.com/download/win) y vuelve a abrir Kraken."
+		startupErr = "No se encuentra git. Instálalo (en Windows, Git for Windows: https://git-scm.com/download/win) y vuelve a abrir Hiedra."
 	} else if flag.NArg() > 0 {
 		repo, err := git.Open(context.Background(), flag.Arg(0))
 		if err != nil {
 			// On Windows a GUI binary has no console to print to, so the
 			// error is also shown in the window.
-			fmt.Fprintln(os.Stderr, "kraken:", err)
+			fmt.Fprintln(os.Stderr, "hiedra:", err)
 			if runtime.GOOS != "windows" {
 				os.Exit(1)
 			}
@@ -55,7 +55,7 @@ func main() {
 		}
 		detached, err := detach(args)
 		if err != nil {
-			fmt.Fprintln(os.Stderr, "kraken: cannot run in background, staying attached:", err)
+			fmt.Fprintln(os.Stderr, "hiedra: cannot run in background, staying attached:", err)
 		} else if detached {
 			return
 		}
@@ -63,7 +63,7 @@ func main() {
 	app := NewApp(initial, startupErr)
 
 	err := wails.Run(&options.App{
-		Title:            "Kraken",
+		Title:            "Hiedra",
 		Width:            1400,
 		Height:           900,
 		MinWidth:         800,
@@ -75,7 +75,7 @@ func main() {
 		Bind:             []interface{}{app},
 	})
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "kraken:", err)
+		fmt.Fprintln(os.Stderr, "hiedra:", err)
 		os.Exit(1)
 	}
 }

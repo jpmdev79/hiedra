@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"testing"
 
-	"kraken/internal/git"
+	"hiedra/internal/git"
 )
 
 func c(hash string, parents ...string) git.Commit {
@@ -124,11 +124,11 @@ func TestUnknownParentIgnored(t *testing.T) {
 
 // TestRealRepo checks the row-joining invariant on an actual history:
 //
-//	KRAKEN_TEST_REPO=~/projects/foo go test ./internal/graph -run RealRepo -v
+//	HIEDRA_TEST_REPO=~/projects/foo go test ./internal/graph -run RealRepo -v
 func TestRealRepo(t *testing.T) {
-	dir := os.Getenv("KRAKEN_TEST_REPO")
+	dir := os.Getenv("HIEDRA_TEST_REPO")
 	if dir == "" {
-		t.Skip("KRAKEN_TEST_REPO not set")
+		t.Skip("HIEDRA_TEST_REPO not set")
 	}
 	ctx := context.Background()
 	repo, err := git.Open(ctx, dir)

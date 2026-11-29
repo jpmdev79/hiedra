@@ -16,7 +16,7 @@ import (
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
-	"kraken/internal/git"
+	"hiedra/internal/git"
 )
 
 // App is the bridge between the frontend and the open repositories. Each
@@ -241,6 +241,15 @@ func statePath() (string, error) {
 	if err != nil {
 		return "", err
 	}
+	return filepath.Join(dir, "hiedra", "state.json"), nil
+}
+
+// legacyStatePath is where the app kept its state when it was called Kraken.
+func legacyStatePath() (string, error) {
+	dir, err := os.UserConfigDir()
+	if err != nil {
+		return "", err
+	}
 	return filepath.Join(dir, "kraken", "state.json"), nil
 }
 
@@ -250,6 +259,13 @@ func (a *App) loadState() {
 		return
 	}
 	b, err := os.ReadFile(p)
+	if errors.Is(err, os.ErrNotExist) {
+		// First run under the new name: pick up the old state; the next save
+		// writes it to the new path.
+		if old, lerr := legacyStatePath(); lerr == nil {
+			b, err = os.ReadFile(old)
+		}
+	}
 	if errors.Is(err, os.ErrNotExist) {
 		return
 	}
