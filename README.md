@@ -156,6 +156,33 @@ firmado, SmartScreen puede avisar la primera vez («Más información» →
 Usa esta versión para los repositorios que estén en el disco de Windows
 (`C:\...`). Para repositorios dentro de WSL, mejor la versión de Linux.
 
+### macOS
+
+Requisitos: `git`. El de Apple viene con las Command Line Tools
+(`xcode-select --install`) e incluye el gestor de credenciales del llavero
+(`osxkeychain`). El de Homebrew también sirve. No hace falta nada más: la
+ventana usa el WebKit del sistema. Funciona en Intel y Apple Silicon (macOS
+10.13+).
+
+Descarga `hiedra-macos-universal.zip`, descomprímelo y mueve `hiedra.app` a
+*Aplicaciones* (puedes renombrarla a `Hiedra.app`). Como la app no está
+firmada, la primera vez macOS dirá que no puede abrirla o que «está dañada».
+Quítale la cuarentena:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/Hiedra.app
+```
+
+o haz clic derecho en la app → *Abrir* → *Abrir*.
+
+Para lanzarla desde la terminal como en Linux, enlaza el ejecutable que va
+dentro de la app en una carpeta de tu PATH:
+
+```sh
+ln -s /Applications/Hiedra.app/Contents/MacOS/hiedra /usr/local/bin/hiedra
+# en Apple Silicon con Homebrew también vale /opt/homebrew/bin/hiedra
+```
+
 ## Uso
 
 ```sh
@@ -164,8 +191,10 @@ hiedra ~/projects/foo  # abre ese repo (en una pestaña nueva si ya tenías otra
 hiedra -f .            # se queda enganchado a la terminal y muestra los logs
 ```
 
-En Linux, Hiedra se separa de la terminal al arrancar (como `code .`) y te
-devuelve el prompt. Sus mensajes van a `~/.cache/hiedra/hiedra.log`.
+En Linux y macOS, Hiedra se separa de la terminal al arrancar (como `code .`) y
+te devuelve el prompt. Sus mensajes van al log (ver
+[Dónde guarda sus datos](#dónde-guarda-sus-datos)). Si la abres desde el Dock o
+el Finder en vez de la terminal, recupera tus pestañas guardadas.
 
 ### Flujos habituales
 
@@ -195,23 +224,27 @@ devuelve el prompt. Sus mensajes van a `~/.cache/hiedra/hiedra.log`.
 | Ctrl+Tab / Ctrl+Shift+Tab | Pestaña siguiente / anterior |
 | Clic central en una pestaña | Cerrarla |
 
+En macOS, Cmd+F y Cmd+Enter funcionan igual que Ctrl+F y Ctrl+Enter. Para
+cambiar de pestaña se usa Ctrl+Tab, como en el navegador.
+
 ## Dónde guarda sus datos
 
 | Qué | Dónde |
 |---|---|
-| Pestañas abiertas y recientes | `~/.config/hiedra/state.json` (Windows: `%AppData%\hiedra\state.json`) |
-| Log de la app (Linux) | `~/.cache/hiedra/hiedra.log` |
+| Pestañas abiertas y recientes | Linux: `~/.config/hiedra/state.json`<br>macOS: `~/Library/Application Support/hiedra/state.json`<br>Windows: `%AppData%\hiedra\state.json` |
+| Log de la app | Linux: `~/.cache/hiedra/hiedra.log`<br>macOS: `~/Library/Caches/hiedra/hiedra.log` |
 | Tamaños de paneles, modo de diff, filtros, tema | Almacenamiento local de la ventana |
 
 La app se llamaba Kraken: al arrancar por primera vez como Hiedra recupera las
-pestañas y recientes de `~/.config/kraken/` si existen.
+pestañas y recientes de la carpeta `kraken` equivalente si existe.
 
 Hiedra no guarda contraseñas ni tokens: usa el gestor de credenciales de git.
 
 ## Desarrollo
 
-Requisitos: Go 1.25+, Node 20+, el CLI de Wails y, en Linux,
-`build-essential pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev`.
+Requisitos: Go 1.25+, Node 20+ y el CLI de Wails. Además, en Linux,
+`build-essential pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev`, y en macOS, las
+Command Line Tools de Xcode (`xcode-select --install`).
 
 ```sh
 go install github.com/wailsapp/wails/v2/cmd/wails@latest
@@ -227,6 +260,18 @@ go generate ./...           # tras añadir o cambiar métodos exportados de Sess
 wails build -clean -tags webkit2_41 -platform linux/amd64 -trimpath -ldflags "-s -w"
 wails build -platform windows/amd64 -trimpath -ldflags "-s -w" -o hiedra.exe
 ```
+
+La versión de macOS **solo se puede compilar en un Mac** (Wails no hace
+compilación cruzada a macOS):
+
+```sh
+wails build -clean -platform darwin/universal -trimpath -ldflags "-s -w"
+# genera build/bin/hiedra.app (Intel + Apple Silicon); para la release:
+ditto -c -k --keepParent build/bin/hiedra.app hiedra-macos-universal.zip
+```
+
+Para usarla en tu propio Mac basta con copiar `build/bin/hiedra.app` a
+`/Applications`. Al haberla compilado tú, macOS no le pone cuarentena.
 
 ### Estructura
 

@@ -10,6 +10,7 @@ import (
 	"runtime"
 
 	"github.com/wailsapp/wails/v2"
+	"github.com/wailsapp/wails/v2/pkg/menu"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
 
@@ -62,6 +63,13 @@ func main() {
 	}
 	app := NewApp(initial, startupErr)
 
+	// macOS only wires Cmd+C/V/X/A/Z and Cmd+Q through the app and Edit
+	// menus; elsewhere a menu would add a menu bar.
+	var appMenu *menu.Menu
+	if runtime.GOOS == "darwin" {
+		appMenu = menu.NewMenuFromItems(menu.AppMenu(), menu.EditMenu())
+	}
+
 	err := wails.Run(&options.App{
 		Title:            "Hiedra",
 		Width:            1400,
@@ -73,6 +81,7 @@ func main() {
 		OnStartup:        app.startup,
 		OnShutdown:       app.shutdown,
 		Bind:             []interface{}{app},
+		Menu:             appMenu,
 	})
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "hiedra:", err)
