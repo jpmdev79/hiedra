@@ -60,7 +60,7 @@
     background: var(--bg-raised);
     border: 1px solid var(--border);
     border-radius: 6px;
-    box-shadow: 0 8px 28px rgb(0 0 0 / 0.45);
+    box-shadow: 0 8px 28px var(--shadow);
   }
   button {
     display: flex;

@@ -566,7 +566,7 @@
     border-radius: 4px;
     border: none;
     background: var(--accent);
-    color: #0b1220;
+    color: var(--on-accent);
     font-weight: 600;
     cursor: pointer;
   }

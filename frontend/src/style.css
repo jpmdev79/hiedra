@@ -14,9 +14,34 @@
   --del: #f85149;
   --del-fg: #ffaba5;
   --mod: #e3b341;
+  --on-accent: #0b1220;
+  --scroll-thumb: #3a404d;
+  --shadow: rgb(0 0 0 / 0.45);
   --sans: system-ui, -apple-system, 'Segoe UI', 'Ubuntu', sans-serif;
   --mono: 'JetBrains Mono', 'Fira Code', 'DejaVu Sans Mono', ui-monospace, monospace;
   color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+  --bg: #eef1f5;
+  --bg-panel: #f7f8fa;
+  --bg-raised: #ffffff;
+  --bg-hover: #e6eaf0;
+  --bg-selected: #d6e4fa;
+  --border: #d0d7de;
+  --fg: #1f2328;
+  --fg-dim: #59636e;
+  --fg-faint: #8c959f;
+  --accent: #0969da;
+  --add: #1a7f37;
+  --add-fg: #116329;
+  --del: #cf222e;
+  --del-fg: #a40e26;
+  --mod: #9a6700;
+  --on-accent: #ffffff;
+  --scroll-thumb: #c4cbd4;
+  --shadow: rgb(0 0 0 / 0.16);
+  color-scheme: light;
 }
 
 * {
@@ -47,7 +72,7 @@ dd {
   height: 10px;
 }
 ::-webkit-scrollbar-thumb {
-  background: #3a404d;
+  background: var(--scroll-thumb);
   border-radius: 5px;
   border: 2px solid var(--bg);
 }

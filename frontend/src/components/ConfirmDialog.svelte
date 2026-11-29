@@ -119,7 +119,7 @@
     border: 1px solid var(--border);
     border-radius: 8px;
     padding: 18px 20px;
-    box-shadow: 0 12px 40px rgb(0 0 0 / 0.5);
+    box-shadow: 0 12px 40px var(--shadow);
     outline: none;
   }
   h2 {
@@ -233,7 +233,7 @@
   .confirm {
     background: var(--accent);
     border-color: var(--accent);
-    color: #0b1220;
+    color: var(--on-accent);
     font-weight: 600;
   }
   .confirm.danger {

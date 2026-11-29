@@ -278,7 +278,7 @@
     padding: 0 5px;
     border-radius: 8px;
     background: var(--accent);
-    color: #0b1220;
+    color: var(--on-accent);
     font-weight: 700;
   }
   .spin {
@@ -351,7 +351,7 @@
   .op-banner button.primary {
     background: var(--accent);
     border-color: var(--accent);
-    color: #0b1220;
+    color: var(--on-accent);
     font-weight: 600;
   }
   .op-banner button:disabled {

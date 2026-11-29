@@ -4,6 +4,7 @@
   import { notify } from './lib/notify.svelte'
   import { tabs, loadTabs, activate, closeTab, pickAndOpen, openRepo, recents, moveTab } from './lib/tabs.svelte'
   import { openMenu, type MenuItem } from './lib/menu.svelte'
+  import { prefs, setTheme, isLight, type Theme } from './lib/prefs.svelte'
   import RepoView from './components/RepoView.svelte'
   import Welcome from './components/Welcome.svelte'
   import ConfirmDialog from './components/ConfirmDialog.svelte'
@@ -37,6 +38,16 @@
       const n = tabs.list.length
       activate(tabs.list[(i + (e.shiftKey ? n - 1 : 1)) % n].id)
     }
+  }
+
+  const themes: [Theme, string][] = [['dark', 'Oscuro'], ['light', 'Claro'], ['system', 'Según el sistema']]
+
+  function themeMenu(e: MouseEvent) {
+    openMenu(e, themes.map(([t, label]) => ({
+      label,
+      hint: prefs.theme === t ? '✓' : undefined,
+      action: () => setTheme(t),
+    })))
   }
 
   let dragging = $state<string | null>(null)
@@ -75,6 +86,7 @@
       </div>
     {/each}
     <button class="add" title="Abrir otro repositorio" onclick={addMenu}>+</button>
+    <button class="theme" title="Tema" onclick={themeMenu}><Icon name={isLight() ? 'sun' : 'moon'} /></button>
   </nav>
 
   {#if !tabs.ready}
@@ -180,6 +192,24 @@
   .add:hover {
     color: var(--fg);
     border-color: var(--accent);
+  }
+  .theme {
+    display: grid;
+    place-items: center;
+    align-self: center;
+    width: 26px;
+    height: 24px;
+    margin-left: auto;
+    border: none;
+    border-radius: 4px;
+    background: none;
+    color: var(--fg-dim);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .theme:hover {
+    background: var(--bg-hover);
+    color: var(--fg);
   }
   .loading {
     padding: 24px;

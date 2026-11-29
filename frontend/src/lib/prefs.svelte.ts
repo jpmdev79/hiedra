@@ -23,7 +23,22 @@ function save(key: string, v: string) {
   } catch {}
 }
 
+export type Theme = 'dark' | 'light' | 'system'
+
+function loadTheme(): Theme {
+  try {
+    const v = localStorage.getItem('kraken.theme')
+    return v === 'light' || v === 'system' ? v : 'dark'
+  } catch {
+    return 'dark'
+  }
+}
+
+const darkQuery = window.matchMedia('(prefers-color-scheme: dark)')
+
 export const prefs = $state({
+  theme: loadTheme(),
+  systemDark: darkQuery.matches,
   hideRemotes: load('hideRemotes', false),
   splitDiff: load('splitDiff', false),
   // Pane sizes in pixels.
@@ -47,4 +62,24 @@ export function setHideRemotes(v: boolean) {
   try {
     localStorage.setItem('kraken.hideRemotes', v ? '1' : '0')
   } catch {}
+}
+
+// Theme actually shown, with 'system' resolved.
+export const isLight = () =>
+  prefs.theme === 'light' || (prefs.theme === 'system' && !prefs.systemDark)
+
+function applyTheme() {
+  document.documentElement.dataset.theme = isLight() ? 'light' : 'dark'
+}
+
+darkQuery.addEventListener('change', (e) => {
+  prefs.systemDark = e.matches
+  applyTheme()
+})
+applyTheme()
+
+export function setTheme(t: Theme) {
+  prefs.theme = t
+  save('theme', t)
+  applyTheme()
 }
