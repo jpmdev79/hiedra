@@ -15,6 +15,7 @@
   --del-fg: #ffaba5;
   --mod: #e3b341;
   --on-accent: #0b1220;
+  --brand: #7ee081;
   --scroll-thumb: #3a404d;
   --shadow: rgb(0 0 0 / 0.45);
   --sans: system-ui, -apple-system, 'Segoe UI', 'Ubuntu', sans-serif;
@@ -39,6 +40,7 @@
   --del-fg: #a40e26;
   --mod: #9a6700;
   --on-accent: #ffffff;
+  --brand: #2f7d4f;
   --scroll-thumb: #c4cbd4;
   --shadow: rgb(0 0 0 / 0.16);
   color-scheme: light;

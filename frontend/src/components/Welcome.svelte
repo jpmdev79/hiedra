@@ -2,6 +2,7 @@
   import { recents, openRepo, pickAndOpen, forgetRecent, type Recent } from '../lib/tabs.svelte'
   import { relativeDate } from '../lib/format'
   import Icon from './Icon.svelte'
+  import Logo from './Logo.svelte'
 
   let list = $state<Recent[]>([])
   $effect(() => {
@@ -16,7 +17,7 @@
 
 <div class="welcome">
   <div class="card">
-    <div class="logo"><Icon name="logo" size={48} /></div>
+    <div class="logo"><Logo size={64} /></div>
     <h1>Kraken</h1>
     <p>Abre un repositorio git para ver su historial.</p>
     <button class="primary" onclick={pickAndOpen}>Abrir carpeta…</button>
@@ -51,7 +52,7 @@
     text-align: center;
   }
   .logo {
-    color: var(--accent);
+    color: var(--brand);
     display: flex;
     justify-content: center;
   }

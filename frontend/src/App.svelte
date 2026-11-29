@@ -11,6 +11,7 @@
   import ContextMenu from './components/ContextMenu.svelte'
   import Toasts from './components/Toasts.svelte'
   import Icon from './components/Icon.svelte'
+  import Logo from './components/Logo.svelte'
 
   $effect(() => {
     loadTabs()
@@ -57,7 +58,7 @@
 
 <main>
   <nav class="tabbar" aria-label="Repositorios abiertos">
-    <span class="logo"><Icon name="logo" size={18} /></span>
+    <span class="logo"><Logo variant="mono" size={18} /></span>
     {#each tabs.list as t, i (t.id)}
       <div
         class="tab"
@@ -124,7 +125,7 @@
   .logo {
     display: flex;
     align-self: center;
-    color: var(--accent);
+    color: var(--brand);
     margin-right: 8px;
   }
   .tab {
