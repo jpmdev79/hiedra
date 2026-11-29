@@ -13,7 +13,7 @@ import (
 //go:embed wails.json
 var wailsJSON []byte
 
-const repoURL = "https://gitlab.com/jpuchades.dev/visual-commits"
+const repoURL = "https://gitlab.com/jpuchades.dev/hiedra"
 
 // About describes this build for the "Acerca de" dialog.
 type About struct {
