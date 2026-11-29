@@ -50,7 +50,6 @@
       <p class="version">Versión {info.version || 'de desarrollo'}</p>
       <p class="build code">{build}</p>
     {/if}
-    <p class="tagline">Cliente visual de git que te enseña el comando exacto detrás de cada clic.</p>
     {#if info}
       <button class="link" onclick={() => BrowserOpenURL(info!.repo)} title="Abrir en el navegador">{info.repo}</button>
     {/if}
@@ -105,12 +104,8 @@
     font-size: 11.5px;
     color: var(--fg-dim);
   }
-  .tagline {
-    margin: 14px 0 6px;
-    color: var(--fg-dim);
-    max-width: 300px;
-  }
   .link {
+    margin-top: 14px;
     border: none;
     background: none;
     padding: 4px;
