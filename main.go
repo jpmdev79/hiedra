@@ -13,12 +13,16 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/menu"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
+	"github.com/wailsapp/wails/v2/pkg/options/linux"
 
 	"hiedra/internal/git"
 )
 
 //go:embed all:frontend/dist
 var assets embed.FS
+
+//go:embed build/appicon.png
+var icon []byte
 
 func main() {
 	foreground := flag.Bool("f", false, "stay attached to the terminal (show logs)")
@@ -82,6 +86,15 @@ func main() {
 		OnShutdown:       app.shutdown,
 		Bind:             []interface{}{app},
 		Menu:             appMenu,
+		Linux: &linux.Options{
+			Icon: icon,
+			// app_id under Wayland: lets the desktop (and WSLg) match
+			// hiedra.desktop for the taskbar icon, which Wayland takes from
+			// there rather than from the window.
+			ProgramName: "hiedra",
+			// What Wails uses when Linux options are nil; keep it.
+			WebviewGpuPolicy: linux.WebviewGpuPolicyNever,
+		},
 	})
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "hiedra:", err)
