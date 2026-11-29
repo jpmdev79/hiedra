@@ -10,6 +10,10 @@ export function AbortPlan(arg1) {
   return window['go']['main']['App']['AbortPlan'](arg1);
 }
 
+export function About() {
+  return window['go']['main']['App']['About']();
+}
+
 export function ApplyConfig(arg1, arg2) {
   return window['go']['main']['App']['ApplyConfig'](arg1, arg2);
 }

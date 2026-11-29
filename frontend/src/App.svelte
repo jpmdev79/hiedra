@@ -12,6 +12,7 @@
   import Toasts from './components/Toasts.svelte'
   import Icon from './components/Icon.svelte'
   import Logo from './components/Logo.svelte'
+  import About from './components/About.svelte'
 
   $effect(() => {
     loadTabs()
@@ -51,6 +52,8 @@
     })))
   }
 
+  let aboutOpen = $state(false)
+
   let dragging = $state<string | null>(null)
 </script>
 
@@ -88,6 +91,7 @@
     {/each}
     <button class="add" title="Abrir otro repositorio" onclick={addMenu}>+</button>
     <button class="theme" title="Tema" onclick={themeMenu}><Icon name={isLight() ? 'sun' : 'moon'} /></button>
+    <button class="about" title="Acerca de Hiedra" onclick={() => (aboutOpen = true)}><Icon name="info" /></button>
   </nav>
 
   {#if !tabs.ready}
@@ -100,6 +104,9 @@
     <Welcome />
   {/if}
 
+  {#if aboutOpen}
+    <About onclose={() => (aboutOpen = false)} />
+  {/if}
   <ConfirmDialog />
   <ContextMenu />
   <Toasts />
@@ -194,13 +201,13 @@
     color: var(--fg);
     border-color: var(--accent);
   }
-  .theme {
+  .theme,
+  .about {
     display: grid;
     place-items: center;
     align-self: center;
     width: 26px;
     height: 24px;
-    margin-left: auto;
     border: none;
     border-radius: 4px;
     background: none;
@@ -208,7 +215,11 @@
     cursor: pointer;
     flex-shrink: 0;
   }
-  .theme:hover {
+  .theme {
+    margin-left: auto;
+  }
+  .theme:hover,
+  .about:hover {
     background: var(--bg-hover);
     color: var(--fg);
   }

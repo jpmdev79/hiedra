@@ -6,6 +6,11 @@
   "frontend:build": "npm run build",
   "frontend:dev:watcher": "npm run dev",
   "frontend:dev:serverUrl": "auto",
+  "info": {
+    "productName": "Hiedra",
+    "productVersion": "2.0.0",
+    "comments": "Cliente visual de git que te enseña el comando exacto detrás de cada clic"
+  },
   "author": {
     "name": "Jose Puchades",
     "email": "jpuchades.dev@gmail.com"

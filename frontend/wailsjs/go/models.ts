@@ -424,6 +424,28 @@ export namespace graph {
 
 export namespace main {
 	
+	export class About {
+	    version: string;
+	    commit: string;
+	    dirty: boolean;
+	    date: string;
+	    platform: string;
+	    repo: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new About(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.version = source["version"];
+	        this.commit = source["commit"];
+	        this.dirty = source["dirty"];
+	        this.date = source["date"];
+	        this.platform = source["platform"];
+	        this.repo = source["repo"];
+	    }
+	}
 	export class History {
 	    name: string;
 	    root: string;

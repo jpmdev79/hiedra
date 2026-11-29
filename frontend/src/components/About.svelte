@@ -1,0 +1,137 @@
+<script lang="ts">
+  import { About } from '../../wailsjs/go/main/App'
+  import { BrowserOpenURL } from '../../wailsjs/runtime/runtime'
+  import { fullDate } from '../lib/format'
+  import Logo from './Logo.svelte'
+
+  let { onclose }: { onclose: () => void } = $props()
+
+  interface Info {
+    version: string
+    commit: string
+    dirty: boolean
+    date: string
+    platform: string
+    repo: string
+  }
+  let info = $state<Info | null>(null)
+  $effect(() => {
+    About().then((a) => (info = a))
+  })
+
+  let closeBtn = $state<HTMLButtonElement>()
+  $effect(() => closeBtn?.focus())
+
+  const build = $derived.by(() => {
+    if (!info) return ''
+    const parts = []
+    if (info.commit) parts.push(`commit ${info.commit}${info.dirty ? ' (con cambios locales)' : ''}`)
+    if (info.date) parts.push(fullDate(Date.parse(info.date) / 1000))
+    parts.push(info.platform)
+    return parts.join(' · ')
+  })
+</script>
+
+<svelte:window onkeydown={(e) => e.key === 'Escape' && onclose()} />
+
+<div class="backdrop" onclick={onclose} role="presentation">
+  <div
+    class="dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="about-title"
+    tabindex="-1"
+    onclick={(e) => e.stopPropagation()}
+    onkeydown={() => {}}
+  >
+    <div class="logo"><Logo size={128} /></div>
+    <h1 id="about-title">Hiedra</h1>
+    {#if info}
+      <p class="version">Versión {info.version || 'de desarrollo'}</p>
+      <p class="build code">{build}</p>
+    {/if}
+    <p class="tagline">Cliente visual de git que te enseña el comando exacto detrás de cada clic.</p>
+    {#if info}
+      <button class="link" onclick={() => BrowserOpenURL(info!.repo)} title="Abrir en el navegador">{info.repo}</button>
+    {/if}
+    <button class="close" bind:this={closeBtn} onclick={onclose}>Cerrar</button>
+  </div>
+</div>
+
+<style>
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgb(0 0 0 / 0.5);
+    display: grid;
+    place-items: center;
+    z-index: 100;
+  }
+  .dialog {
+    width: min(420px, calc(100vw - 32px));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 32px 24px 20px;
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 12px 40px var(--shadow);
+    text-align: center;
+    outline: none;
+    --logo-cut: var(--bg-raised);
+  }
+  .logo {
+    display: flex;
+    color: var(--brand);
+    margin-bottom: 12px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 26px;
+    letter-spacing: -0.01em;
+  }
+  p {
+    margin: 0;
+  }
+  .version {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--fg);
+  }
+  .build {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--fg-dim);
+  }
+  .tagline {
+    margin: 14px 0 6px;
+    color: var(--fg-dim);
+    max-width: 300px;
+  }
+  .link {
+    border: none;
+    background: none;
+    padding: 4px;
+    color: var(--accent);
+    font: inherit;
+    cursor: pointer;
+    word-break: break-all;
+  }
+  .link:hover {
+    text-decoration: underline;
+  }
+  .close {
+    margin-top: 18px;
+    padding: 6px 20px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: none;
+    color: var(--fg);
+    cursor: pointer;
+  }
+  .close:hover {
+    border-color: var(--accent);
+  }
+</style>
