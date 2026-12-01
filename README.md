@@ -246,9 +246,117 @@ Requisitos: Go 1.25+, Node 20+ y el CLI de Wails. Además, en Linux,
 `build-essential pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev`, y en macOS, las
 Command Line Tools de Xcode (`xcode-select --install`).
 
-```sh
-go install github.com/wailsapp/wails/v2/cmd/wails@latest
+### Compilar en Linux / WSL2 paso a paso
 
+Probado en Ubuntu 26.04 bajo WSL2. En un Linux nativo los pasos son los
+mismos, saltándote el primero.
+
+**1. WSL2 con WSLg.** Desde PowerShell en Windows, actualiza WSL para tener
+WSLg (lo que muestra las ventanas de Linux en el escritorio de Windows):
+
+```powershell
+wsl --update
+wsl --shutdown
+wsl --version     # debe aparecer una línea «Versión de WSLg»
+```
+
+**2. Dependencias del sistema** (compilador de C, cabeceras de GTK y WebKit, y
+git):
+
+```sh
+sudo apt update
+sudo apt install -y build-essential pkg-config git curl \
+  libgtk-3-dev libwebkit2gtk-4.1-dev
+```
+
+**3. Go 1.25 o superior.** El paquete `golang-go` de algunas versiones de
+Ubuntu se queda corto; lo más fiable es el tarball oficial (mira la última
+versión en <https://go.dev/dl/>):
+
+```sh
+curl -LO https://go.dev/dl/go1.25.5.linux-amd64.tar.gz
+sudo rm -rf /usr/local/go
+sudo tar -C /usr/local -xzf go1.25.5.linux-amd64.tar.gz
+rm go1.25.5.linux-amd64.tar.gz
+```
+
+Añade Go y la carpeta donde `go install` deja los binarios a tu PATH, en
+`~/.bashrc` o `~/.zshrc`:
+
+```sh
+export PATH="$PATH:/usr/local/go/bin:$HOME/go/bin"
+```
+
+Abre una terminal nueva (o `source ~/.zshrc`) y comprueba con `go version`.
+
+**4. Node 20 o superior.** Con [nvm](https://github.com/nvm-sh/nvm):
+
+```sh
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
+# abre una terminal nueva
+nvm install --lts
+node -v    # v20 o superior
+```
+
+Si tu Ubuntu trae ya Node 20+ (`apt-cache policy nodejs`), también vale
+`sudo apt install -y nodejs npm`.
+
+**5. CLI de Wails** (v2, la misma versión que usa `go.mod`):
+
+```sh
+go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.0
+wails doctor
+```
+
+`wails doctor` debe listar GTK, WebKit (`libwebkit2gtk-4.1-dev`), gcc, pkg-config
+y npm como instalados. Si dice que falta `libwebkit2gtk-4.0-dev`, ignóralo:
+Hiedra usa la 4.1 mediante la etiqueta `webkit2_41`.
+
+**6. Clonar el repositorio** dentro del sistema de ficheros de WSL (en `~`, no en
+`/mnt/c/...`, que es mucho más lento):
+
+```sh
+mkdir -p ~/projects && cd ~/projects
+git clone https://gitlab.com/jpuchades.dev/hiedra.git
+cd hiedra
+```
+
+**7. Compilar.** `wails build` instala las dependencias del frontend
+(`npm install`), lo compila y lo empaqueta dentro del binario de Go:
+
+```sh
+wails build -clean -tags webkit2_41 -platform linux/amd64 -trimpath -ldflags "-s -w"
+```
+
+El resultado es un único ejecutable en `build/bin/hiedra`. Pruébalo con
+`./build/bin/hiedra -f .`
+
+**8. Instalar** en una carpeta de tu PATH:
+
+```sh
+mkdir -p ~/.local/bin
+cp build/bin/hiedra ~/.local/bin/hiedra
+hiedra ~/projects/algun-repo
+```
+
+En Ubuntu `~/.local/bin` entra en el PATH al abrir una sesión nueva si la carpeta
+existe; si no, añádelo como en el paso 3.
+
+**Problemas frecuentes**
+
+- `wails: command not found` o `go: command not found`: falta el `export PATH`
+  del paso 3, o no has abierto una terminal nueva.
+- `Package webkit2gtk-4.0 was not found`: te has dejado `-tags webkit2_41` en
+  `wails build` / `wails dev`.
+- `Package gtk+-3.0 was not found` o `gcc: not found`: falta el paso 2.
+- No aparece ninguna ventana o sale `cannot open display`: WSLg no está activo;
+  repite el paso 1 y comprueba que `echo $DISPLAY $WAYLAND_DISPLAY` no está
+  vacío.
+- Avisos `libEGL warning`: ver la nota de *Instalación → Linux / WSL2*.
+
+### Otras tareas
+
+```sh
 # desarrollo con recarga en caliente (también en http://localhost:34115)
 WAILS_DEV_ALLOWED_HOSTS=wails.localhost \
   wails dev -tags webkit2_41 -appargs ~/projects/algun-repo
