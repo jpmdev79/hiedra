@@ -13,10 +13,13 @@
   import Icon from './components/Icon.svelte'
   import Logo from './components/Logo.svelte'
   import About from './components/About.svelte'
+  import UpdateDialog from './components/UpdateDialog.svelte'
+  import { updates, startUpdateChecks } from './lib/update.svelte'
 
   $effect(() => {
     loadTabs()
     StartupError().then((e) => e && notify('error', e))
+    startUpdateChecks()
   })
 
   $effect(() => {
@@ -90,6 +93,11 @@
       </div>
     {/each}
     <button class="add" title="Abrir otro repositorio" onclick={addMenu}>+</button>
+    {#if updates.info?.available}
+      <button class="update" title="Ver novedades y actualizar" onclick={() => (updates.open = true)}>
+        <Icon name="up" /> Nueva versión {updates.info.latest}
+      </button>
+    {/if}
     <button class="theme" title="Tema" onclick={themeMenu}><Icon name={isLight() ? 'sun' : 'moon'} /></button>
     <button class="about" title="Acerca de Hiedra" onclick={() => (aboutOpen = true)}><Icon name="info" /></button>
   </nav>
@@ -106,6 +114,9 @@
 
   {#if aboutOpen}
     <About onclose={() => (aboutOpen = false)} />
+  {/if}
+  {#if updates.open && updates.info}
+    <UpdateDialog />
   {/if}
   <ConfirmDialog />
   <ContextMenu />
@@ -218,6 +229,29 @@
   }
   .theme {
     margin-left: auto;
+  }
+  .update {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    align-self: center;
+    margin-left: auto;
+    height: 22px;
+    padding: 0 10px;
+    border: 1px solid var(--brand);
+    border-radius: 11px;
+    background: color-mix(in srgb, var(--brand) 14%, transparent);
+    color: var(--fg);
+    font-size: 11.5px;
+    white-space: nowrap;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .update:hover {
+    background: color-mix(in srgb, var(--brand) 26%, transparent);
+  }
+  .update + .theme {
+    margin-left: 6px;
   }
   .theme:hover,
   .about:hover {

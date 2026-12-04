@@ -24,6 +24,10 @@ var assets embed.FS
 //go:embed build/appicon.png
 var icon []byte
 
+// detachedEnv marks the background child so it doesn't detach again
+// (detach_unix.go); a restart after an update clears it.
+const detachedEnv = "HIEDRA_DETACHED"
+
 func main() {
 	foreground := flag.Bool("f", false, "stay attached to the terminal (show logs)")
 	flag.Usage = func() {

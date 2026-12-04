@@ -17,6 +17,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
 	"hiedra/internal/git"
+	"hiedra/internal/update"
 )
 
 // App is the bridge between the frontend and the open repositories. Each
@@ -30,6 +31,8 @@ type App struct {
 	mu       sync.Mutex
 	sessions map[string]*Session // by id (the repository root)
 	state    appState
+
+	pendingUpdate *update.Release // found by CheckUpdate, for InstallUpdate
 }
 
 // Tab is an open repository.
@@ -71,6 +74,11 @@ func (a *App) StartupError() string { return a.startupErr }
 
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
+	if exe, err := os.Executable(); err == nil {
+		if exe, err = filepath.EvalSymlinks(exe); err == nil {
+			update.Cleanup(exe) // the old .exe a Windows update renamed away
+		}
+	}
 	a.loadState()
 	saved, active := a.state.Tabs, a.state.Active
 	a.state.Tabs = nil

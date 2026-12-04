@@ -205,6 +205,23 @@ ln -s /Applications/Hiedra.app/Contents/MacOS/hiedra /usr/local/bin/hiedra
 # en Apple Silicon con Homebrew también vale /opt/homebrew/bin/hiedra
 ```
 
+### Actualizaciones
+
+Hiedra comprueba al arrancar, y luego cada 6 horas, si hay una versión nueva en
+GitLab. Si la hay, aparece **Nueva versión X.Y.Z** en la barra de pestañas. Al
+pulsarlo ves las novedades, qué se va a descargar y qué fichero se reemplaza;
+con **Actualizar y reiniciar** la descarga, la verifica con `SHA256SUMS`, sustituye
+la instalación y se vuelve a abrir con tus pestañas. También puedes buscar
+actualizaciones a mano en *Acerca de* (ⓘ).
+
+- **Linux / WSL2**: se reemplaza el binario (por ejemplo `~/.local/bin/hiedra`).
+  Si está en una carpeta donde tu usuario no puede escribir, como
+  `/usr/local/bin`, el botón abre la página de descarga.
+- **Windows**: el `.exe` en uso se renombra a `.exe.old` y se borra en el
+  siguiente arranque.
+- **macOS**: se sustituye `Hiedra.app`. Mientras las versiones no incluyan el
+  `.zip` de macOS, verás el aviso con un enlace a la página de descarga.
+
 ## Uso
 
 ```sh
@@ -405,6 +422,36 @@ ditto -c -k --keepParent build/bin/hiedra.app hiedra-macos-universal.zip
 Para usarla en tu propio Mac basta con copiar `build/bin/hiedra.app` a
 `/Applications`. Al haberla compilado tú, macOS no le pone cuarentena.
 
+### Publicar una versión
+
+Cada versión publicada en GitLab es lo que las apps instaladas ofrecen como
+actualización. Desde la raíz del repo, en `main` y sin cambios pendientes:
+
+```sh
+export GITLAB_TOKEN=glpat-…            # token personal con permiso «api»
+go run ./internal/release 2.1.0         # o -dry-run para probar sin publicar
+```
+
+El comando:
+
+1. Comprueba que la versión es mayor que la de `wails.json` y que `main` está al
+   día con `origin`.
+2. Sube la versión en `wails.json`, hace el commit «Release v2.1.0» y crea el tag.
+3. Compila Linux y Windows en `dist/v2.1.0/` y genera `SHA256SUMS`.
+4. Te enseña los ficheros y las notas (los asuntos de los commits desde la
+   versión anterior; usa `-notes fichero.md` para escribirlas tú) y pregunta
+   **¿Publicar?**. Si contestas que no, deshace el commit y el tag.
+5. Sube los ficheros al registro de paquetes de GitLab, hace `git push origin
+   main v2.1.0` y crea la release con los ficheros enlazados.
+
+Para incluir macOS, compila el `.zip` en un Mac (ver arriba) y añádelo con
+`-mac hiedra-macos-universal.zip`.
+
+Para probar una actualización de punta a punta sin publicar, sirve
+`dist/vX.Y.Z/` junto a un `latest.json` con el formato de la API de releases de
+GitLab y arranca Hiedra con `HIEDRA_UPDATE_API=http://localhost:8765/latest.json`.
+Con esa variable también se puede actualizar una versión de `wails dev`.
+
 ### Estructura
 
 | Ruta | Contenido |
@@ -415,6 +462,8 @@ Para usarla en tu propio Mac basta con copiar `build/bin/hiedra.app` a
 | `internal/git` | Capa sobre el CLI de git: lectura, comandos de escritura y registro de cada ejecución |
 | `internal/graph` | Cálculo de carriles del grafo (puro y con tests) |
 | `internal/watch` | Vigilancia de `.git` y del working tree con fsnotify |
+| `internal/update`, `update.go` | Buscar versiones nuevas en GitLab, verificarlas e instalarlas |
+| `internal/release` | Comando para publicar una versión (compilar, subir, crear la release) |
 | `frontend/src` | Interfaz en Svelte 5: grafo, paneles, diálogos, consola, configuración |
 
 Cada comando git es un valor `git.Cmd` que se puede **mostrar antes de

@@ -22,6 +22,10 @@ export function ApplyHunk(arg1, arg2, arg3, arg4) {
   return window['go']['main']['App']['ApplyHunk'](arg1, arg2, arg3, arg4);
 }
 
+export function CheckUpdate() {
+  return window['go']['main']['App']['CheckUpdate']();
+}
+
 export function Checkout(arg1, arg2) {
   return window['go']['main']['App']['Checkout'](arg1, arg2);
 }
@@ -132,6 +136,10 @@ export function GetTabs() {
 
 export function HunkPlan(arg1, arg2, arg3, arg4) {
   return window['go']['main']['App']['HunkPlan'](arg1, arg2, arg3, arg4);
+}
+
+export function InstallUpdate() {
+  return window['go']['main']['App']['InstallUpdate']();
 }
 
 export function LastCommitMessage(arg1) {

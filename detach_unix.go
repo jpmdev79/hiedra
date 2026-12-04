@@ -9,9 +9,6 @@ import (
 	"syscall"
 )
 
-// detachedEnv marks the background child so it doesn't detach again.
-const detachedEnv = "HIEDRA_DETACHED"
-
 // detach re-runs hiedra in its own session, detached from the terminal, so
 // the shell prompt returns immediately (like `code .`). It reports whether the
 // caller should exit. Output of the child goes to a log file, since WebKit is

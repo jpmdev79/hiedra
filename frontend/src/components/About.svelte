@@ -3,6 +3,7 @@
   import { BrowserOpenURL } from '../../wailsjs/runtime/runtime'
   import { fullDate } from '../lib/format'
   import Logo from './Logo.svelte'
+  import { updates, checkUpdate } from '../lib/update.svelte'
 
   let { onclose }: { onclose: () => void } = $props()
 
@@ -53,6 +54,18 @@
     {#if info}
       <button class="link" onclick={() => BrowserOpenURL(info!.repo)} title="Abrir en el navegador">{info.repo}</button>
     {/if}
+    <div class="updates">
+      {#if updates.checking}
+        <span class="dim">Buscando actualizaciones…</span>
+      {:else if updates.error}
+        <span class="err">{updates.error}</span>
+      {:else if updates.info?.available}
+        <button class="pill" onclick={() => ((updates.open = true), onclose())}>Hiedra {updates.info.latest} disponible</button>
+      {:else if updates.info}
+        <span class="dim">Tienes la última versión.</span>
+      {/if}
+      <button class="small" disabled={updates.checking} onclick={() => checkUpdate(true)}>Buscar actualizaciones</button>
+    </div>
     <button class="close" bind:this={closeBtn} onclick={onclose}>Cerrar</button>
   </div>
 </div>
@@ -116,6 +129,43 @@
   }
   .link:hover {
     text-decoration: underline;
+  }
+  .updates {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    margin-top: 12px;
+    font-size: 12px;
+  }
+  .dim {
+    color: var(--fg-dim);
+  }
+  .err {
+    color: var(--del);
+    white-space: pre-wrap;
+  }
+  .pill {
+    padding: 2px 10px;
+    border: 1px solid var(--brand);
+    border-radius: 11px;
+    background: color-mix(in srgb, var(--brand) 14%, transparent);
+    color: var(--fg);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .small {
+    padding: 3px 12px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: none;
+    color: var(--fg-dim);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .small:hover:not(:disabled) {
+    color: var(--fg);
+    border-color: var(--accent);
   }
   .close {
     margin-top: 18px;

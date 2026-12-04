@@ -13,6 +13,8 @@ export function ApplyConfig(arg1:string,arg2:Array<git.ConfigChange>):Promise<vo
 
 export function ApplyHunk(arg1:string,arg2:string,arg3:number,arg4:string):Promise<void>;
 
+export function CheckUpdate():Promise<main.UpdateInfo>;
+
 export function Checkout(arg1:string,arg2:string):Promise<void>;
 
 export function CheckoutDetached(arg1:string,arg2:string):Promise<void>;
@@ -68,6 +70,8 @@ export function ForgetRecent(arg1:string):Promise<void>;
 export function GetTabs():Promise<main.Tabs>;
 
 export function HunkPlan(arg1:string,arg2:string,arg3:number,arg4:string):Promise<string>;
+
+export function InstallUpdate():Promise<void>;
 
 export function LastCommitMessage(arg1:string):Promise<string>;
 
