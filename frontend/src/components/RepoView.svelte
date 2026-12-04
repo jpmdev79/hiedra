@@ -224,7 +224,7 @@
   {:else if history}
     <div class="stage">
       {#if view === 'files'}
-        <FileHistory {history} {fh} ongraph={showInGraph} />
+        <FileHistory {history} tab={id} ongraph={showInGraph} />
       {:else}
         <div class="panes" style="--sidebar-w: {prefs.sidebar}px; --detail-w: {prefs.detail}px">
           <Sidebar {history} {selected} onselect={(h) => (selected = h)} />

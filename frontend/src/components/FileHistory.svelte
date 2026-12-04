@@ -3,7 +3,7 @@
   // the commits that touched the selected file, and what one of them did to it.
   import { tick, untrack } from 'svelte'
   import { fileAt, fileDiff, fileLog, fileTree, type FileCommit, type FileContent, type History } from '../lib/api'
-  import type { FileHistoryState } from '../lib/tabs.svelte'
+  import { fileHistories } from '../lib/tabs.svelte'
   import { fullDate, relativeDate, shortHash } from '../lib/format'
   import { prefs, setSize } from '../lib/prefs.svelte'
   import { openMenu } from '../lib/menu.svelte'
@@ -13,9 +13,13 @@
 
   let {
     history,
-    fh,
+    tab,
     ongraph,
-  }: { history: History; fh: FileHistoryState; ongraph: (hash: string) => void } = $props()
+  }: { history: History; tab: string; ongraph: (hash: string) => void } = $props()
+
+  // This tab's view state lives in tabs.svelte.ts (RepoView creates it and
+  // also changes it, e.g. to open a file from a menu).
+  const fh = $derived(fileHistories[tab])
 
   const rev = $derived(fh.rev || 'HEAD')
 
