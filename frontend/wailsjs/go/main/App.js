@@ -106,8 +106,20 @@ export function FetchPlan(arg1) {
   return window['go']['main']['App']['FetchPlan'](arg1);
 }
 
+export function FileAt(arg1, arg2, arg3) {
+  return window['go']['main']['App']['FileAt'](arg1, arg2, arg3);
+}
+
 export function FileDiff(arg1, arg2, arg3, arg4) {
   return window['go']['main']['App']['FileDiff'](arg1, arg2, arg3, arg4);
+}
+
+export function FileLog(arg1, arg2, arg3) {
+  return window['go']['main']['App']['FileLog'](arg1, arg2, arg3);
+}
+
+export function FileTree(arg1, arg2) {
+  return window['go']['main']['App']['FileTree'](arg1, arg2);
 }
 
 export function ForgetRecent(arg1) {

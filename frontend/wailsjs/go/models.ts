@@ -257,6 +257,36 @@ export namespace git {
 	    }
 	}
 	
+	export class FileCommit {
+	    hash: string;
+	    parents: string[];
+	    authorName: string;
+	    authorEmail: string;
+	    authorTime: number;
+	    subject: string;
+	    body: string;
+	    status: string;
+	    path: string;
+	    oldPath?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new FileCommit(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.hash = source["hash"];
+	        this.parents = source["parents"];
+	        this.authorName = source["authorName"];
+	        this.authorEmail = source["authorEmail"];
+	        this.authorTime = source["authorTime"];
+	        this.subject = source["subject"];
+	        this.body = source["body"];
+	        this.status = source["status"];
+	        this.path = source["path"];
+	        this.oldPath = source["oldPath"];
+	    }
+	}
 	export class Head {
 	    hash: string;
 	    branch: string;
@@ -444,6 +474,24 @@ export namespace main {
 	        this.date = source["date"];
 	        this.platform = source["platform"];
 	        this.repo = source["repo"];
+	    }
+	}
+	export class FileContent {
+	    text: string;
+	    binary: boolean;
+	    truncated: boolean;
+	    size: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new FileContent(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.text = source["text"];
+	        this.binary = source["binary"];
+	        this.truncated = source["truncated"];
+	        this.size = source["size"];
 	    }
 	}
 	export class History {

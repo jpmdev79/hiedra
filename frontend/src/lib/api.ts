@@ -100,6 +100,25 @@ export const loadHistory = (hideRemotes: boolean) => App.LoadHistory(cur(), hide
 export const commitDetail = (hash: string) => App.CommitDetail(cur(), hash) as unknown as Promise<CommitDetail>
 export const fileDiff = (hash: string, path: string, oldPath = '') => App.FileDiff(cur(), hash, path, oldPath)
 
+// File history (`git log --follow -- path`) and contents at a commit.
+export interface FileCommit extends Commit {
+  body: string
+  status: string // A M D R C T
+  path: string // the file's path in this commit
+  oldPath?: string
+}
+
+export interface FileContent {
+  text: string
+  binary: boolean
+  truncated: boolean
+  size: number
+}
+
+export const fileTree = (rev: string) => App.FileTree(cur(), rev) as Promise<string[] | null>
+export const fileLog = (rev: string, path: string) => App.FileLog(cur(), rev, path) as unknown as Promise<FileCommit[] | null>
+export const fileAt = (hash: string, path: string) => App.FileAt(cur(), hash, path) as unknown as Promise<FileContent>
+
 export interface CommandEvent {
   id: number
   command: string

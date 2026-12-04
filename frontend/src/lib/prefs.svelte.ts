@@ -56,6 +56,8 @@ export const prefs = $state({
   sidebar: loadNum('sidebar', 210),
   detail: loadNum('detail', 520),
   console: loadNum('console', 220),
+  fhTree: loadNum('fhTree', 260), // file history: tree and commit list
+  fhLog: loadNum('fhLog', 340),
 })
 
 export function setSplitDiff(v: boolean) {
@@ -63,7 +65,7 @@ export function setSplitDiff(v: boolean) {
   save('splitDiff', v ? '1' : '0')
 }
 
-export function setSize(key: 'sidebar' | 'detail' | 'console', px: number) {
+export function setSize(key: 'sidebar' | 'detail' | 'console' | 'fhTree' | 'fhLog', px: number) {
   prefs[key] = Math.round(px)
   save(key, String(prefs[key]))
 }

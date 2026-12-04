@@ -20,6 +20,21 @@ export const tabs = $state<{ list: Tab[]; active: string; ready: boolean }>({ li
 // Last selected commit (or WIP) per tab.
 export const selections: Record<string, string | null> = {}
 
+// Which view each tab shows: the commit graph or the file history.
+export const views: Record<string, 'graph' | 'files'> = {}
+
+// File history view state per tab.
+export interface FileHistoryState {
+  rev: string // branch, tag or commit whose tree is browsed; '' = HEAD
+  path: string | null // selected file
+  commit: string | null // selected commit in the file's history
+  mode: 'diff' | 'file' // right pane: the commit's diff or the whole file
+  open: string[] // expanded folders
+  filter: string
+}
+
+export const fileHistories = $state<Record<string, FileHistoryState>>({})
+
 export async function loadTabs() {
   const t = (await App.GetTabs()) as unknown as { list: Tab[]; active: string }
   tabs.list = t.list ?? []

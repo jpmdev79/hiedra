@@ -3,8 +3,13 @@
   import { fullDate, shortHash } from '../lib/format'
   import DiffView from './DiffView.svelte'
   import Icon from './Icon.svelte'
+  import { openMenu } from '../lib/menu.svelte'
 
-  let { hash, onselect }: { hash: string; onselect: (hash: string) => void } = $props()
+  let { hash, onselect, onhistory }: {
+    hash: string
+    onselect: (hash: string) => void
+    onhistory: (path: string, hash: string) => void // open the file history view at this commit
+  } = $props()
 
   let detail = $state<CommitDetail | null>(null)
   let error = $state('')
@@ -83,7 +88,12 @@
       <ul>
         {#each detail.files ?? [] as f}
           <li>
-            <button class:active={file?.path === f.path} onclick={() => openFile(f)} title={statusLabel[f.status] ?? f.status}>
+            <button
+              class:active={file?.path === f.path}
+              onclick={() => openFile(f)}
+              oncontextmenu={(e) => openMenu(e, [{ label: 'Ver historial del fichero', action: () => onhistory(f.path, hash) }])}
+              title={statusLabel[f.status] ?? f.status}
+            >
               <span class="status s-{f.status}">{f.status}</span>
               <span class="path">
                 {#if f.oldPath}<span class="old">{f.oldPath} →</span>{/if}
@@ -97,7 +107,12 @@
 
     <section class="diff">
       {#if file}
-        <div class="diff-title">{file.path}</div>
+        <div class="diff-title">
+          <span>{file.path}</span>
+          <button class="link history" onclick={() => onhistory(file!.path, hash)} title="Ver todos los commits de este fichero">
+            <Icon name="history" /> Historial
+          </button>
+        </div>
         {#if diff === null}
           <p class="dim">Cargando…</p>
         {:else}
@@ -228,11 +243,29 @@
     border-bottom: none;
   }
   .diff-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     padding: 6px 14px;
     font-family: var(--mono);
     font-size: 12px;
     background: var(--bg-raised);
     border-bottom: 1px solid var(--border);
+  }
+  .diff-title span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .history {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-family: var(--sans);
+    font-size: 11.5px;
+    white-space: nowrap;
   }
   .dim {
     padding: 12px 14px;

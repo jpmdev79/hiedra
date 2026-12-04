@@ -239,6 +239,16 @@ func (a *App) FetchPlan(id string) (r0 string) {
 	return s.FetchPlan()
 }
 
+// FileAt forwards to Session.FileAt on tab id.
+func (a *App) FileAt(id string, hash string, path string) (r0 *FileContent, r1 error) {
+	s, err := a.session(id)
+	if err != nil {
+		r1 = err
+		return
+	}
+	return s.FileAt(hash, path)
+}
+
 // FileDiff forwards to Session.FileDiff on tab id.
 func (a *App) FileDiff(id string, hash string, path string, oldPath string) (r0 string, r1 error) {
 	s, err := a.session(id)
@@ -247,6 +257,26 @@ func (a *App) FileDiff(id string, hash string, path string, oldPath string) (r0 
 		return
 	}
 	return s.FileDiff(hash, path, oldPath)
+}
+
+// FileLog forwards to Session.FileLog on tab id.
+func (a *App) FileLog(id string, rev string, path string) (r0 []git.FileCommit, r1 error) {
+	s, err := a.session(id)
+	if err != nil {
+		r1 = err
+		return
+	}
+	return s.FileLog(rev, path)
+}
+
+// FileTree forwards to Session.FileTree on tab id.
+func (a *App) FileTree(id string, rev string) (r0 []string, r1 error) {
+	s, err := a.session(id)
+	if err != nil {
+		r1 = err
+		return
+	}
+	return s.FileTree(rev)
 }
 
 // HunkPlan forwards to Session.HunkPlan on tab id.

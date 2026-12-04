@@ -12,7 +12,9 @@
   import { remote, fetchAll, pull, push } from '../lib/remote.svelte'
   import { relativeDate } from '../lib/format'
 
-  import { selections } from '../lib/tabs.svelte'
+  import FileHistory from './FileHistory.svelte'
+  import { selections, views, fileHistories } from '../lib/tabs.svelte'
+  import { notify } from '../lib/notify.svelte'
   import { untrack } from 'svelte'
   import { prefs, setSize } from '../lib/prefs.svelte'
   import Splitter from './Splitter.svelte'
@@ -28,6 +30,14 @@
   let selected = $state<string | null>(untrack(() => selections[id] ?? null))
   $effect(() => {
     selections[id] = selected
+  })
+  let view = $state(untrack(() => views[id] ?? 'graph'))
+  $effect(() => {
+    views[id] = view
+  })
+  const fh = untrack(() => {
+    fileHistories[id] ??= { rev: '', path: null, commit: null, mode: 'diff', open: [], filter: '' }
+    return fileHistories[id] // the reactive proxy, not the literal
   })
   let resolving = $state<string | null>(null) // file open in the merge editor
   let settingsOpen = $state(false)
@@ -89,6 +99,27 @@
     return () => offs.forEach((off) => off())
   })
 
+  // Open the file history at path, browsing rev ('' = HEAD) with commit
+  // (when given) selected; folders down to the file are expanded.
+  function openHistory(path: string, rev = '', commit: string | null = null) {
+    const dirs = path.split('/').slice(0, -1).map((_, i, parts) => parts.slice(0, i + 1).join('/'))
+    fh.rev = rev
+    fh.path = path
+    fh.commit = commit
+    fh.filter = ''
+    fh.open = [...new Set([...fh.open, ...dirs])]
+    view = 'files'
+  }
+
+  function showInGraph(hash: string) {
+    if (!history?.commits?.some((c) => c.hash === hash)) {
+      notify('info', 'Ese commit no aparece en el grafo (¿ramas remotas ocultas?).')
+      return
+    }
+    selected = hash
+    view = 'graph'
+  }
+
   const wip = $derived(
     status && changed(status)
       ? {
@@ -124,7 +155,15 @@
     {#if history}
       <span class="repo" title={history.root}>{history.name}</span>
       {#if branchLabel}<span class="branch"><Icon name="branch" />{branchLabel}</span>{/if}
-      <span class="count">{history.commits?.length ?? 0} commits</span>
+      <div class="views" role="tablist" aria-label="Vista">
+        <button role="tab" aria-selected={view === 'graph'} class:on={view === 'graph'} onclick={() => (view = 'graph')}>
+          <Icon name="branch" /> Grafo
+        </button>
+        <button role="tab" aria-selected={view === 'files'} class:on={view === 'files'} onclick={() => (view = 'files')}>
+          <Icon name="history" /> Historial de ficheros
+        </button>
+      </div>
+      {#if view === 'graph'}<span class="count">{history.commits?.length ?? 0} commits</span>{/if}
     {/if}
     {#if history}
       <div class="remote-tools">
@@ -174,7 +213,7 @@
           : 'conflictos resueltos, puedes continuar'}
       </span>
       <span class="spacer"></span>
-      <button onclick={() => (selected = WIP)}>Ver cambios</button>
+      <button onclick={() => ((selected = WIP), (view = 'graph'))}>Ver cambios</button>
       <button onclick={() => act.abortOp(op.kind)}>Abortar</button>
       <button class="primary" disabled={conflictCount > 0} onclick={act.continueOp}>Continuar</button>
     </div>
@@ -183,18 +222,29 @@
   {#if error}
     <p class="error">{error}</p>
   {:else if history}
-    <div class="panes" style="--sidebar-w: {prefs.sidebar}px; --detail-w: {prefs.detail}px">
-      <Sidebar {history} {selected} onselect={(h) => (selected = h)} />
-      <Splitter direction="col" onstart={() => (startSize = prefs.sidebar)} ondrag={resizeSidebar} />
-      <GraphView {history} {selected} {wip} onselect={(h) => (selected = h)} />
-      <Splitter direction="col" onstart={() => (startSize = prefs.detail)} ondrag={resizeDetail} />
-      <aside>
-        {#if selected === WIP && status}
-          <WorkingTree {status} hasHead={!!history.head.hash} onresolve={(p) => (resolving = p)} />
-        {:else if selected}
-          <CommitDetail hash={selected} onselect={(h) => (selected = h)} />
-        {/if}
-      </aside>
+    <div class="stage">
+      {#if view === 'files'}
+        <FileHistory {history} {fh} ongraph={showInGraph} />
+      {:else}
+        <div class="panes" style="--sidebar-w: {prefs.sidebar}px; --detail-w: {prefs.detail}px">
+          <Sidebar {history} {selected} onselect={(h) => (selected = h)} />
+          <Splitter direction="col" onstart={() => (startSize = prefs.sidebar)} ondrag={resizeSidebar} />
+          <GraphView {history} {selected} {wip} onselect={(h) => (selected = h)} />
+          <Splitter direction="col" onstart={() => (startSize = prefs.detail)} ondrag={resizeDetail} />
+          <aside>
+            {#if selected === WIP && status}
+              <WorkingTree
+                {status}
+                hasHead={!!history.head.hash}
+                onresolve={(p) => (resolving = p)}
+                onhistory={(p) => openHistory(p)}
+              />
+            {:else if selected}
+              <CommitDetail hash={selected} onselect={(h) => (selected = h)} onhistory={(p, h) => openHistory(p, h, h)} />
+            {/if}
+          </aside>
+        </div>
+      {/if}
       {#if settingsOpen}
         <Settings onclose={() => ((settingsOpen = false), refresh())} />
       {/if}
@@ -309,14 +359,48 @@
   .refresh:hover {
     background: var(--bg-hover);
   }
-  .panes {
+  .stage {
     flex: 1;
     min-height: 0;
+    display: flex;
+    overflow: hidden;
+    position: relative; /* anchors the merge editor and settings overlays */
+  }
+  .panes {
+    flex: 1;
+    min-width: 0;
     display: grid;
     grid-template-columns: var(--sidebar-w) 1px minmax(0, 1fr) 1px var(--detail-w);
     grid-template-rows: minmax(0, 1fr);
     overflow: hidden;
-    position: relative; /* anchors the merge editor overlay */
+  }
+  .views {
+    display: flex;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .views button {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    height: 24px;
+    padding: 0 10px;
+    border: none;
+    background: var(--bg);
+    color: var(--fg-dim);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .views button + button {
+    border-left: 1px solid var(--border);
+  }
+  .views button:hover:not(.on) {
+    color: var(--fg);
+  }
+  .views button.on {
+    background: var(--bg-selected);
+    color: var(--fg);
   }
   .op-banner {
     display: flex;

@@ -55,7 +55,13 @@ export function Fetch(arg1:string):Promise<void>;
 
 export function FetchPlan(arg1:string):Promise<string>;
 
+export function FileAt(arg1:string,arg2:string,arg3:string):Promise<main.FileContent>;
+
 export function FileDiff(arg1:string,arg2:string,arg3:string,arg4:string):Promise<string>;
+
+export function FileLog(arg1:string,arg2:string,arg3:string):Promise<Array<git.FileCommit>>;
+
+export function FileTree(arg1:string,arg2:string):Promise<Array<string>>;
 
 export function ForgetRecent(arg1:string):Promise<void>;
 

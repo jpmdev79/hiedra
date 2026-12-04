@@ -7,12 +7,25 @@
   import DiffView, { type HunkAction } from './DiffView.svelte'
   import Icon from './Icon.svelte'
   import { stashChanges } from '../lib/actions'
+  import { openMenu } from '../lib/menu.svelte'
 
-  let { status, hasHead, onresolve }: {
+  let { status, hasHead, onresolve, onhistory }: {
     status: Status
     hasHead: boolean
     onresolve: (path: string) => void // open the merge editor
+    onhistory: (path: string) => void // open the file history view
   } = $props()
+
+  // New files have no history yet; a staged rename has it under the old name.
+  const historyMenu = (e: MouseEvent, c: Change) => {
+    const isNew = c.status === '?' || c.status === 'A'
+    openMenu(e, [{
+      label: 'Ver historial del fichero',
+      action: () => onhistory(c.oldPath || c.path),
+      disabled: isNew || !hasHead,
+      hint: isNew ? 'sin commits' : undefined,
+    }])
+  }
 
   // The panel is remounted per tab, so the draft is fixed for its lifetime.
   const draft = draftFor(tabs.active)
@@ -178,7 +191,7 @@
         <ul>
           {#each status.conflicted as c (c.path)}
             <li class="conflicted">
-              <button class="file" onclick={() => onresolve(c.path)} title="Abrir el editor de conflictos">
+              <button class="file" onclick={() => onresolve(c.path)} oncontextmenu={(e) => historyMenu(e, c)} title="Abrir el editor de conflictos">
                 <span class="status s-U">U</span>
                 <span class="path">{c.path}</span>
               </button>
@@ -204,7 +217,7 @@
       <ul>
         {#each status.unstaged as c (c.path)}
           <li class:active={isSel(c, false)}>
-            <button class="file" onclick={() => (sel = { path: c.path, staged: false })}>
+            <button class="file" onclick={() => (sel = { path: c.path, staged: false })} oncontextmenu={(e) => historyMenu(e, c)}>
               <span class="status s-{c.status === '?' ? 'A' : c.status}">{c.status === '?' ? 'N' : c.status}</span>
               <span class="path" title={c.path}>{c.path}</span>
             </button>
@@ -231,7 +244,7 @@
       <ul>
         {#each status.staged as c (c.path)}
           <li class:active={isSel(c, true)}>
-            <button class="file" onclick={() => (sel = { path: c.path, staged: true })}>
+            <button class="file" onclick={() => (sel = { path: c.path, staged: true })} oncontextmenu={(e) => historyMenu(e, c)}>
               <span class="status s-{c.status}">{c.status}</span>
               <span class="path" title={c.oldPath ? `${c.oldPath} → ${c.path}` : c.path}>
                 {#if c.oldPath}<span class="old">{c.oldPath} →</span>{/if}{c.path}

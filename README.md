@@ -41,6 +41,24 @@ credenciales.
 - **Refresco automático**: si haces commit, checkout o editas ficheros desde la
   terminal o tu editor, la vista se actualiza sola.
 
+### Historial de un fichero
+
+![Historial de un fichero](docs/screenshots/historial-fichero.png)
+
+El equivalente a `git log -p --follow -- <fichero>`, en la vista **Historial de
+ficheros** (selector junto a la rama, en la cabecera):
+
+- **Árbol de ficheros** de la rama, remota, tag o commit que elijas, con filtro
+  por nombre.
+- **Commits que tocan el fichero**, siguiendo los renombrados: los anteriores al
+  cambio de nombre también aparecen, con el nombre antiguo indicado.
+- **Qué le hizo cada commit**: mensaje, autor, fecha y SHA, y debajo el diff de
+  ese fichero (unificado o lado a lado) o el **fichero completo** tal como quedó
+  en ese commit.
+- Se abre también con clic derecho → *Ver historial del fichero* desde el detalle
+  de un commit o desde los cambios sin commitear, o con el botón *Historial* sobre
+  el diff. *Ver en el grafo* (o doble clic en el commit) te lleva de vuelta.
+
 ### Cambios sin commitear
 
 ![Panel de cambios](docs/screenshots/working-tree.png)
@@ -210,6 +228,7 @@ el Finder en vez de la terminal, recupera tus pestañas guardadas.
 | Guardar cambios para después | Botón *Stash* junto a la caja de commit; recupéralos con doble clic en el stash. |
 | Deshacer un commit ya subido | Clic derecho → *Revert* (crea un commit que lo deshace). |
 | Deshacer commits locales | Clic derecho en el commit destino → *Reset de main a este commit…* y elige soft, mixed o hard. |
+| Ver cómo ha cambiado un fichero | *Historial de ficheros* en la cabecera → elige el fichero en el árbol y luego un commit. O clic derecho en el fichero → *Ver historial del fichero*. |
 | Ver qué ha hecho la app | Despliega la consola inferior; activa *Lecturas* para verlo todo. |
 
 ## Atajos de teclado
@@ -217,6 +236,7 @@ el Finder en vez de la terminal, recupera tus pestañas guardadas.
 | Atajo | Acción |
 |---|---|
 | ↑ / ↓, RePág / AvPág | Moverse por el grafo |
+| ↑ / ↓ | Moverse por los commits de un fichero (en *Historial de ficheros*) |
 | Ctrl+F | Buscar en el historial |
 | Enter / Shift+Enter | Siguiente / anterior resultado |
 | Esc | Cerrar la búsqueda, el menú o el diálogo |
