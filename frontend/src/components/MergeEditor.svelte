@@ -90,6 +90,25 @@
     for (const b of blocks) if (b.kind === 'conflict') reset(b), accept(b, side)
   }
 
+  // Mark code that scrolls sideways so CSS can keep its last line clear of
+  // the horizontal scrollbar (a textarea's height is fixed by `rows`, so
+  // the bar would cover the line). The argument is the text, to recheck
+  // when it changes from code (accepting a side).
+  function hscroll(el: HTMLElement, _text: string) {
+    const check = () => el.classList.toggle('hscroll', el.scrollWidth > el.clientWidth)
+    const ro = new ResizeObserver(check)
+    ro.observe(el)
+    el.addEventListener('input', check)
+    check()
+    return {
+      update: () => requestAnimationFrame(check),
+      destroy() {
+        ro.disconnect()
+        el.removeEventListener('input', check)
+      },
+    }
+  }
+
   const rows = (s: string) => Math.max(1, s.split('\n').length - (s.endsWith('\n') ? 1 : 0))
 
   async function save() {
@@ -161,9 +180,9 @@
       {#each blocks as b, i (i)}
         {#if b.kind === 'common'}
           <div class="cols common">
-            <pre class="side">{b.text}</pre>
-            <textarea class="result" rows={rows(b.text)} bind:value={b.text} spellcheck="false"></textarea>
-            <pre class="side">{b.text}</pre>
+            <pre class="side" use:hscroll={b.text}>{b.text}</pre>
+            <textarea class="result" rows={rows(b.text)} bind:value={b.text} spellcheck="false" use:hscroll={b.text}></textarea>
+            <pre class="side" use:hscroll={b.text}>{b.text}</pre>
           </div>
         {:else}
           <div class="cols conflict" class:resolved={b.resolved}>
@@ -172,7 +191,7 @@
                 <button title="Descartar este lado" onclick={() => ignore(b, 'ours')}><Icon name="x" /></button>
                 <button class="take" title="Aceptar nuestro bloque" onclick={() => accept(b, 'ours')}>»</button>
               </div>
-              <pre class="side">{b.ours || ' '}</pre>
+              <pre class="side" use:hscroll={b.ours}>{b.ours || ' '}</pre>
             </div>
             <div class="result-wrap">
               <div class="tools center">
@@ -185,6 +204,7 @@
                 bind:value={b.result}
                 oninput={() => (b.resolved = true)}
                 spellcheck="false"
+                use:hscroll={b.result}
               ></textarea>
             </div>
             <div class="side-wrap theirs" class:used={b.applied.includes('theirs')} class:ignored={b.ignored.includes('theirs')}>
@@ -192,7 +212,7 @@
                 <button class="take" title="Aceptar su bloque" onclick={() => accept(b, 'theirs')}>«</button>
                 <button title="Descartar este lado" onclick={() => ignore(b, 'theirs')}><Icon name="x" /></button>
               </div>
-              <pre class="side">{b.theirs || ' '}</pre>
+              <pre class="side" use:hscroll={b.theirs}>{b.theirs || ' '}</pre>
             </div>
           </div>
         {/if}
@@ -300,6 +320,15 @@
   }
   .side {
     color: var(--fg-dim);
+  }
+  /* Room between the code and a horizontal scrollbar (10px, style.css). A
+     pre grows to fit the bar; a textarea doesn't, so it needs the bar's
+     height too. */
+  pre:global(.hscroll) {
+    padding-bottom: 4px;
+  }
+  textarea:global(.hscroll) {
+    padding-bottom: 14px;
   }
   .common > * {
     border-right: 1px solid var(--border);
