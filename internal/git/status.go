@@ -13,6 +13,9 @@ type Change struct {
 	// Status letter for the relevant side: A, M, D, R, C, T, U (conflict) or
 	// ? (untracked).
 	Status string `json:"status"`
+	// For conflicts, git's two-letter code: UU both modified, AA both added,
+	// UD/DU deleted by them/us, AU/UA added by us/them, DD both deleted.
+	Conflict string `json:"conflict,omitempty"`
 }
 
 // Status splits the working tree's changes into the index (staged) and the
@@ -65,7 +68,7 @@ func parseStatus(out []byte) (*Status, error) {
 			if len(f) != 11 {
 				return nil, fmt.Errorf("malformed status entry %q", line)
 			}
-			st.Conflicted = append(st.Conflicted, Change{Path: f[10], Status: "U"})
+			st.Conflicted = append(st.Conflicted, Change{Path: f[10], Status: "U", Conflict: f[1]})
 		case '?':
 			st.Unstaged = append(st.Unstaged, Change{Path: line[2:], Status: "?"})
 		}

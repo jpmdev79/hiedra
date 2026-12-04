@@ -25,6 +25,9 @@
   let loading = $state(true)
   let error = $state('')
   let wholeFileOnly = $state(false)
+  // A side without a version deleted the file; taking it deletes it.
+  let hasOurs = $state(true)
+  let hasTheirs = $state(true)
 
   $effect(() => {
     const p = path
@@ -33,6 +36,8 @@
       .conflictFor(p)
       .then((c) => {
         wholeFileOnly = !c.hasOurs || !c.hasTheirs
+        hasOurs = c.hasOurs
+        hasTheirs = c.hasTheirs
         blocks = (c.segments ?? []).map((s) =>
           s.conflict
             ? {
@@ -116,8 +121,14 @@
       </span>
     {/if}
     <span class="spacer"></span>
-    <button onclick={() => (wholeFileOnly ? wholeFile('ours') : acceptAll('ours'))}>Todo nuestro</button>
-    <button onclick={() => (wholeFileOnly ? wholeFile('theirs') : acceptAll('theirs'))}>Todo suyo</button>
+    <button
+      onclick={() => (wholeFileOnly ? wholeFile('ours') : acceptAll('ours'))}
+      title={hasOurs ? '' : 'git rm: nuestra rama borró el fichero'}
+    >{hasOurs ? 'Todo nuestro' : 'Nuestro: borrarlo'}</button>
+    <button
+      onclick={() => (wholeFileOnly ? wholeFile('theirs') : acceptAll('theirs'))}
+      title={hasTheirs ? '' : 'git rm: su rama borró el fichero'}
+    >{hasTheirs ? 'Todo suyo' : 'Suyo: borrarlo'}</button>
     <button onclick={onclose}>Cancelar</button>
     {#if !wholeFileOnly}
       <button class="primary" onclick={save} disabled={loading}>Guardar y marcar resuelto</button>
@@ -130,8 +141,15 @@
     <p class="msg">Cargando…</p>
   {:else if wholeFileOnly}
     <p class="msg">
-      Una de las dos ramas borró este fichero y la otra lo modificó. Elige qué versión conservar con «Todo nuestro» o
-      «Todo suyo».
+      {#if !hasOurs && !hasTheirs}
+        Las dos ramas borraron este fichero. Cualquiera de las dos opciones lo elimina (<code>git rm</code>).
+      {:else if !hasTheirs}
+        <b>{theirsLabel}</b> borró este fichero y <b>{oursLabel}</b> lo modificó. «Todo nuestro» conserva nuestra
+        versión; «Suyo: borrarlo» lo elimina (<code>git rm</code>).
+      {:else}
+        <b>{oursLabel}</b> borró este fichero y <b>{theirsLabel}</b> lo modificó. «Todo suyo» conserva su versión;
+        «Nuestro: borrarlo» lo elimina (<code>git rm</code>).
+      {/if}
     </p>
   {:else}
     <div class="cols head">

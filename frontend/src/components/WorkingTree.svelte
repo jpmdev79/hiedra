@@ -16,6 +16,15 @@
     onhistory: (path: string) => void // open the file history view
   } = $props()
 
+  // Conflicts where a side deleted the file: taking that side deletes it.
+  const deletedBy = (c: Change, side: 'ours' | 'theirs') =>
+    c.conflict === 'DD' || c.conflict === (side === 'ours' ? 'DU' : 'UD')
+  const conflictNote: Record<string, string> = {
+    UD: 'borrado en la suya',
+    DU: 'borrado en la nuestra',
+    DD: 'borrado en ambas',
+  }
+
   // New files have no history yet; a staged rename has it under the old name.
   const historyMenu = (e: MouseEvent, c: Change) => {
     const isNew = c.status === '?' || c.status === 'A'
@@ -194,11 +203,22 @@
               <button class="file" onclick={() => onresolve(c.path)} oncontextmenu={(e) => historyMenu(e, c)} title="Abrir el editor de conflictos">
                 <span class="status s-U">U</span>
                 <span class="path">{c.path}</span>
+                {#if c.conflict && conflictNote[c.conflict]}<span class="why">{conflictNote[c.conflict]}</span>{/if}
               </button>
               <span class="actions always">
                 <button class="small accent" disabled={busy} onclick={() => onresolve(c.path)}>Resolver…</button>
-                <button class="small" disabled={busy} title="git checkout --ours" onclick={() => run(() => api.resolveWith('ours', [c.path]))}>Nuestro</button>
-                <button class="small" disabled={busy} title="git checkout --theirs" onclick={() => run(() => api.resolveWith('theirs', [c.path]))}>Suyo</button>
+                <button
+                  class="small"
+                  disabled={busy}
+                  title={deletedBy(c, 'ours') ? 'git rm: nuestra rama lo borró' : 'git checkout --ours'}
+                  onclick={() => run(() => api.resolveWith('ours', [c.path]))}
+                >{deletedBy(c, 'ours') ? 'Borrar' : 'Nuestro'}</button>
+                <button
+                  class="small"
+                  disabled={busy}
+                  title={deletedBy(c, 'theirs') ? 'git rm: su rama lo borró' : 'git checkout --theirs'}
+                  onclick={() => run(() => api.resolveWith('theirs', [c.path]))}
+                >{deletedBy(c, 'theirs') ? 'Borrar' : 'Suyo'}</button>
                 <button class="small" disabled={busy} title="Ya lo he resuelto en mi editor (git add)" onclick={() => run(() => api.markResolved([c.path]))}><Icon name="check" /></button>
               </span>
             </li>
@@ -418,6 +438,11 @@
   .old {
     color: var(--fg-dim);
     margin-right: 4px;
+  }
+  .why {
+    flex-shrink: 0;
+    color: var(--fg-dim);
+    font-size: 11px;
   }
   .actions {
     display: flex;

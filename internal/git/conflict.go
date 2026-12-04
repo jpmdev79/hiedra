@@ -35,18 +35,11 @@ type Conflict struct {
 // ConflictFor merges the index stages of path again (base, ours, theirs) and
 // splits the result into segments.
 func (r *Repo) ConflictFor(ctx context.Context, path string) (*Conflict, error) {
-	out, err := r.read(ctx, "ls-files", "-u", "-z", "--", path)
+	all, err := r.unmerged(ctx, path)
 	if err != nil {
 		return nil, err
 	}
-	stages := map[string]string{}
-	for _, entry := range strings.Split(string(out), "\x00") {
-		// "<mode> <object> <stage>\t<path>"
-		meta, _, ok := strings.Cut(entry, "\t")
-		if f := strings.Fields(meta); ok && len(f) == 3 {
-			stages[f[2]] = f[1]
-		}
-	}
+	stages := all[path]
 	if len(stages) == 0 {
 		return nil, fmt.Errorf("%s no tiene conflictos", path)
 	}
@@ -73,6 +66,63 @@ func (r *Repo) ConflictFor(ctx context.Context, path string) (*Conflict, error) 
 	}
 	c.Segments = parseConflictMarkers(string(merged))
 	return c, nil
+}
+
+// unmerged returns the index stages of each conflicted path among paths:
+// "1" base, "2" ours, "3" theirs, mapped to their object ids. A side that
+// deleted the file has no stage.
+func (r *Repo) unmerged(ctx context.Context, paths ...string) (map[string]map[string]string, error) {
+	out, err := r.read(ctx, append([]string{"ls-files", "-u", "-z", "--"}, paths...)...)
+	if err != nil {
+		return nil, err
+	}
+	res := map[string]map[string]string{}
+	for entry := range strings.SplitSeq(string(out), "\x00") {
+		// "<mode> <object> <stage>\t<path>"
+		meta, path, ok := strings.Cut(entry, "\t")
+		if f := strings.Fields(meta); ok && len(f) == 3 {
+			if res[path] == nil {
+				res[path] = map[string]string{}
+			}
+			res[path][f[2]] = f[1]
+		}
+	}
+	return res, nil
+}
+
+// ResolveSideCmds resolves conflicted paths wholesale with one side ("ours"
+// or "theirs"). Where that side deleted the file, resolving means deleting
+// it too (`git rm`); elsewhere its version is checked out and staged.
+func (r *Repo) ResolveSideCmds(ctx context.Context, side string, paths ...string) ([]Cmd, error) {
+	stage := map[string]string{"ours": "2", "theirs": "3"}[side]
+	if stage == "" {
+		return nil, fmt.Errorf("lado desconocido: %q", side)
+	}
+	stages, err := r.unmerged(ctx, paths...)
+	if err != nil {
+		return nil, err
+	}
+	var keep, remove []string
+	for _, p := range paths {
+		if _, ok := stages[p][stage]; ok || stages[p] == nil {
+			keep = append(keep, p) // not conflicted (any more): let git report it
+		} else {
+			remove = append(remove, p)
+		}
+	}
+	var cmds []Cmd
+	if len(keep) > 0 {
+		cmds = append(cmds, CheckoutSideCmds(side, keep...)...)
+	}
+	if len(remove) > 0 {
+		cmds = append(cmds, RemoveCmd(remove...))
+	}
+	return cmds, nil
+}
+
+// RemoveCmd deletes paths from the working tree and the index.
+func RemoveCmd(paths ...string) Cmd {
+	return Cmd{Args: append([]string{"rm", "--"}, paths...)}
 }
 
 // parseConflictMarkers splits diff3-style merge output into segments.

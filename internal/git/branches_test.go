@@ -157,3 +157,50 @@ func TestCmdEnvRendering(t *testing.T) {
 		t.Errorf("got %q", s)
 	}
 }
+
+// TestModifyDeleteConflict covers a file one side deleted and the other
+// modified: taking the deleting side must remove it, not fail because
+// that side has no version to check out.
+func TestModifyDeleteConflict(t *testing.T) {
+	ctx := context.Background()
+	for _, tc := range []struct {
+		side    string // the side chosen
+		deleted bool   // whether the file must end up deleted
+	}{
+		{"theirs", true}, // feature deleted it
+		{"ours", false},
+	} {
+		t.Run(tc.side, func(t *testing.T) {
+			r, write, git := newTestRepo(t)
+			write("f.txt", "base\n")
+			write("keep.txt", "k\n")
+			git("add", ".")
+			git("commit", "-qm", "base")
+			git("checkout", "-qb", "feature")
+			git("rm", "-q", "f.txt")
+			git("commit", "-qm", "drop f")
+			git("checkout", "-q", "main")
+			write("f.txt", "main\n")
+			git("commit", "-qam", "edit f")
+			if err := r.Run(ctx, MergeCmd("feature")); err == nil {
+				t.Fatal("merge should stop on the modify/delete conflict")
+			}
+			st, _ := r.Status(ctx)
+			if len(st.Conflicted) != 1 || st.Conflicted[0].Conflict != "UD" {
+				t.Fatalf("conflicted = %+v", st.Conflicted)
+			}
+
+			cmds, err := r.ResolveSideCmds(ctx, tc.side, "f.txt")
+			must(t, err)
+			must(t, r.Run(ctx, cmds...))
+			if st, _ := r.Status(ctx); len(st.Conflicted) != 0 {
+				t.Fatalf("still conflicted: %+v", st.Conflicted)
+			}
+			must(t, r.Run(ctx, ContinueCmd("merge")))
+			tree := git("ls-tree", "--name-only", "HEAD")
+			if got := strings.Contains(tree, "f.txt"); got == tc.deleted {
+				t.Errorf("f.txt in merge result = %v, want %v", got, !tc.deleted)
+			}
+		})
+	}
+}

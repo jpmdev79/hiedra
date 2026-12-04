@@ -32,6 +32,7 @@ export namespace git {
 	    path: string;
 	    oldPath?: string;
 	    status: string;
+	    conflict?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new Change(source);
@@ -42,6 +43,7 @@ export namespace git {
 	        this.path = source["path"];
 	        this.oldPath = source["oldPath"];
 	        this.status = source["status"];
+	        this.conflict = source["conflict"];
 	    }
 	}
 	export class Commit {

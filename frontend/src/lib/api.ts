@@ -137,6 +137,7 @@ export interface Change {
   path: string
   oldPath?: string
   status: string // A M D R C T U ?
+  conflict?: string // for conflicts: UU, AA, UD/DU (deleted by them/us), AU/UA, DD
 }
 
 export interface Status {

@@ -79,9 +79,14 @@ func (s *Session) ConflictFor(path string) (*git.Conflict, error) {
 	return s.repo.ConflictFor(s.ctx, path)
 }
 
-// ResolveWith resolves conflicted files with one side ("ours"/"theirs").
+// ResolveWith resolves conflicted files with one side ("ours"/"theirs");
+// files that side deleted are deleted.
 func (s *Session) ResolveWith(side string, paths []string) error {
-	return s.repo.Run(s.ctx, git.CheckoutSideCmds(side, paths...)...)
+	cmds, err := s.repo.ResolveSideCmds(s.ctx, side, paths...)
+	if err != nil {
+		return err
+	}
+	return s.repo.Run(s.ctx, cmds...)
 }
 
 // MarkResolved stages conflicted files edited elsewhere.
