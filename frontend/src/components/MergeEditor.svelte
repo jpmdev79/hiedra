@@ -3,7 +3,10 @@
   import type { Operation } from '../lib/api'
   import { confirm } from '../lib/confirm.svelte'
   import { run } from '../lib/notify.svelte'
+  import { untrack } from 'svelte'
   import Icon from './Icon.svelte'
+  import Tokens from './Tokens.svelte'
+  import { highlight, langFor, type Tok } from '../lib/highlight'
 
   let { path, op, onclose }: { path: string; op: Operation; onclose: () => void } = $props()
 
@@ -109,6 +112,59 @@
     }
   }
 
+  // --- syntax colours ----------------------------------------------------------
+  // Each column is highlighted as a whole file (common blocks plus that
+  // column's version of every conflict) and then cut back into blocks. The
+  // result column is redone shortly after typing stops; until then a block
+  // whose text no longer matches its tokens is shown plain, never with
+  // stale colours.
+
+  interface Piece {
+    src: string // the text these tokens were made from
+    toks: Tok[][]
+  }
+  let pieces = $state<{ ours: Piece[]; theirs: Piece[]; result: Piece[] } | null>(null)
+  let hlSeq = 0
+
+  function asFile(texts: string[]) {
+    // Every block must end its last line, or it would merge with the next.
+    const norm = texts.map((t) => (t && !t.endsWith('\n') ? t + '\n' : t))
+    const counts = norm.map((t) => (t ? t.split('\n').length - 1 : 0))
+    return {
+      code: norm.join(''),
+      split(lines: Tok[][]): Piece[] {
+        let at = 0
+        return counts.map((n, i) => ({ src: texts[i], toks: lines.slice(at, (at += n)) }))
+      },
+    }
+  }
+
+  $effect(() => {
+    const cols = blocks.map((b) => (b.kind === 'common' ? [b.text, b.text, b.text] : [b.ours, b.theirs, b.result]))
+    const lang = langFor(path)
+    if (!lang || !cols.length) return
+    const run = () => {
+      const id = ++hlSeq
+      const docs = [0, 1, 2].map((k) => asFile(cols.map((c) => c[k])))
+      highlight(lang, docs.map((d) => d.code)).then((r) => {
+        if (id !== hlSeq || !r) return
+        pieces = { ours: docs[0].split(r[0]), theirs: docs[1].split(r[1]), result: docs[2].split(r[2]) }
+      })
+    }
+    const timer = setTimeout(run, untrack(() => pieces) ? 150 : 0)
+    return () => clearTimeout(timer)
+  })
+
+  // Keeps the coloured copy under a result textarea scrolled with it.
+  function follow(el: HTMLTextAreaElement) {
+    const sync = () => {
+      const under = el.previousElementSibling
+      if (under) under.scrollLeft = el.scrollLeft
+    }
+    el.addEventListener('scroll', sync)
+    return { destroy: () => el.removeEventListener('scroll', sync) }
+  }
+
   const rows = (s: string) => Math.max(1, s.split('\n').length - (s.endsWith('\n') ? 1 : 0))
 
   async function save() {
@@ -176,13 +232,20 @@
       <div class="col-title">Resultado</div>
       <div class="col-title theirs">Suyo · {theirsLabel}</div>
     </div>
+    {#snippet code(p: Piece | undefined, text: string)}{#if p && p.src === text && text}{#each p.toks as line, j}{#if j}{'\n'}{/if}<Tokens
+            toks={line}
+          />{/each}{:else}{text || ' '}{/if}{/snippet}
     <div class="body">
       {#each blocks as b, i (i)}
         {#if b.kind === 'common'}
           <div class="cols common">
-            <pre class="side" use:hscroll={b.text}>{b.text}</pre>
-            <textarea class="result" rows={rows(b.text)} bind:value={b.text} spellcheck="false" use:hscroll={b.text}></textarea>
-            <pre class="side" use:hscroll={b.text}>{b.text}</pre>
+            <pre class="side" use:hscroll={b.text}>{@render code(pieces?.ours[i], b.text)}</pre>
+            <div class="ta" class:colored={!!pieces}>
+              {#if pieces}<pre class="under" aria-hidden="true">{@render code(pieces.result[i], b.text)}</pre>{/if}
+              <textarea class="result" rows={rows(b.text)} bind:value={b.text} spellcheck="false" use:hscroll={b.text} use:follow
+              ></textarea>
+            </div>
+            <pre class="side" use:hscroll={b.text}>{@render code(pieces?.theirs[i], b.text)}</pre>
           </div>
         {:else}
           <div class="cols conflict" class:resolved={b.resolved}>
@@ -191,28 +254,32 @@
                 <button title="Descartar este lado" onclick={() => ignore(b, 'ours')}><Icon name="x" /></button>
                 <button class="take" title="Aceptar nuestro bloque" onclick={() => accept(b, 'ours')}>»</button>
               </div>
-              <pre class="side" use:hscroll={b.ours}>{b.ours || ' '}</pre>
+              <pre class="side" use:hscroll={b.ours}>{@render code(pieces?.ours[i], b.ours)}</pre>
             </div>
             <div class="result-wrap">
               <div class="tools center">
                 <span>{b.resolved ? 'resuelto' : 'conflicto'}</span>
                 <button title="Volver al texto base" onclick={() => reset(b)}><Icon name="refresh" /></button>
               </div>
-              <textarea
-                class="result"
-                rows={rows(b.result)}
-                bind:value={b.result}
-                oninput={() => (b.resolved = true)}
-                spellcheck="false"
-                use:hscroll={b.result}
-              ></textarea>
+              <div class="ta" class:colored={!!pieces}>
+                {#if pieces}<pre class="under" aria-hidden="true">{@render code(pieces.result[i], b.result)}</pre>{/if}
+                <textarea
+                  class="result"
+                  rows={rows(b.result)}
+                  bind:value={b.result}
+                  oninput={() => (b.resolved = true)}
+                  spellcheck="false"
+                  use:hscroll={b.result}
+                  use:follow
+                ></textarea>
+              </div>
             </div>
             <div class="side-wrap theirs" class:used={b.applied.includes('theirs')} class:ignored={b.ignored.includes('theirs')}>
               <div class="tools">
                 <button class="take" title="Aceptar su bloque" onclick={() => accept(b, 'theirs')}>«</button>
                 <button title="Descartar este lado" onclick={() => ignore(b, 'theirs')}><Icon name="x" /></button>
               </div>
-              <pre class="side" use:hscroll={b.theirs}>{b.theirs || ' '}</pre>
+              <pre class="side" use:hscroll={b.theirs}>{@render code(pieces?.theirs[i], b.theirs)}</pre>
             </div>
           </div>
         {/if}
@@ -342,6 +409,24 @@
     color: var(--fg);
     user-select: text;
     overflow-y: hidden;
+  }
+  /* Coloured result: the highlighted text sits under a transparent
+     textarea with identical metrics, so editing works as before. */
+  .ta {
+    position: relative;
+    min-width: 0;
+  }
+  .under {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    color: var(--fg);
+  }
+  .colored textarea.result {
+    position: relative;
+    color: transparent;
+    caret-color: var(--fg);
   }
   textarea.result:focus {
     outline: 1px solid var(--accent);

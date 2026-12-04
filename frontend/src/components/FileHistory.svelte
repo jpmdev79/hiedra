@@ -7,7 +7,9 @@
   import { fullDate, relativeDate, shortHash } from '../lib/format'
   import { prefs, setSize } from '../lib/prefs.svelte'
   import { openMenu } from '../lib/menu.svelte'
+  import { highlight, langFor, type Tok } from '../lib/highlight'
   import DiffView from './DiffView.svelte'
+  import Tokens from './Tokens.svelte'
   import Icon from './Icon.svelte'
   import Splitter from './Splitter.svelte'
 
@@ -213,6 +215,18 @@
     }
   })
 
+  // Syntax colours for the whole-file view.
+  let fileToks = $state<Tok[][] | null>(null)
+  let fileSeq = 0
+  $effect(() => {
+    const c = content
+    const id = ++fileSeq
+    fileToks = null
+    if (!c || c.binary || !sel) return
+    const path = untrack(() => sel!.path)
+    highlight(langFor(path, c.text.slice(0, c.text.indexOf('\n'))), [c.text]).then((r) => id === fileSeq && (fileToks = r?.[0] ?? null))
+  })
+
   const lineCount = $derived(content ? content.text.replace(/\n$/, '').split('\n').length : 0)
   const lineNumbers = $derived(Array.from({ length: lineCount }, (_, i) => i + 1).join('\n'))
 
@@ -404,7 +418,7 @@
           {#if content.truncated}
             <p class="note">Fichero grande ({kb(content.size)}): se muestran solo las primeras {lineCount} líneas.</p>
           {/if}
-          <div class="code"><pre class="nums">{lineNumbers}</pre><pre class="text">{content.text}</pre></div>
+          <div class="code"><pre class="nums">{lineNumbers}</pre><pre class="text">{#if fileToks}{#each fileToks as line}<Tokens toks={line} />{'\n'}{/each}{:else}{content.text}{/if}</pre></div>
         {/if}
       </div>
     {:else if fh.path && commits?.length === 0}

@@ -35,6 +35,10 @@ credenciales.
 - **Detalle de commit**: mensaje completo, autor, fecha, SHA (copiable), padres
   (navegables), ficheros cambiados y su diff.
 - **Diff unificado o lado a lado**, con números de línea.
+- **Colores de sintaxis** en diffs, ficheros y el editor de conflictos (PHP, Go,
+  JS/TS, JSX/TSX, Vue, HTML, CSS/SCSS/Less, C#, Java, Python, JSON, YAML, XML,
+  SQL, Markdown, shell, Dockerfile y Makefile), con la paleta de Hiedra en tema
+  claro y oscuro.
 - **Búsqueda** (Ctrl+F) por mensaje, autor, hash o nombre de rama/tag. Resalta
   las coincidencias, atenúa el resto y salta entre ellas sin romper el grafo.
 - **Ocultar ramas remotas** del grafo.

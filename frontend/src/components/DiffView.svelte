@@ -10,13 +10,17 @@
 
 <script lang="ts">
   import { prefs, setSplitDiff } from '../lib/prefs.svelte'
+  import { highlight, langFor, type Tok } from '../lib/highlight'
+  import Tokens from './Tokens.svelte'
 
   let {
     text,
+    path = '',
     hunkActions = [],
     onhunk,
   }: {
     text: string
+    path?: string // for the syntax colours; taken from the diff header if empty
     hunkActions?: HunkAction[]
     onhunk?: (hunk: number, op: HunkOp) => void
   } = $props()
@@ -59,9 +63,62 @@
 
   const binary = $derived(/^Binary files /m.test(text))
 
+  // --- syntax colours ---------------------------------------------------------
+  // Each hunk's old side (context + deletions) and new side (context +
+  // additions) is highlighted as one piece, so constructs spanning lines
+  // (comments, template strings) keep their colours; every line then takes
+  // its tokens from the side it belongs to.
+
+  const file = $derived(
+    path ||
+      /^\+\+\+ b\/(.+)$/m.exec(text)?.[1] ||
+      /^--- a\/(.+)$/m.exec(text)?.[1] ||
+      '',
+  )
+
+  const plan = $derived.by(() => {
+    const sides: string[][] = []
+    const refs: ([number, number] | null)[] = [] // per line: [side, line in side]
+    let o = -1
+    let n = -1
+    for (const l of lines) {
+      if (l.kind === 'hunk') {
+        o = sides.push([]) - 1
+        n = sides.push([]) - 1
+        refs.push(null)
+      } else if (o < 0 || l.kind === 'meta') {
+        refs.push(null)
+      } else {
+        const t = l.text.slice(1)
+        if (l.kind === 'del') refs.push([o, sides[o].push(t) - 1])
+        else if (l.kind === 'add') refs.push([n, sides[n].push(t) - 1])
+        else {
+          sides[o].push(t)
+          refs.push([n, sides[n].push(t) - 1])
+        }
+      }
+    }
+    return { codes: sides.map((s) => s.join('\n')), refs }
+  })
+
+  let toks = $state<Tok[][][] | null>(null)
+  let hlSeq = 0
+  $effect(() => {
+    const { codes } = plan
+    const lang = langFor(file)
+    const id = ++hlSeq
+    toks = null
+    highlight(lang, codes).then((r) => id === hlSeq && (toks = r))
+  })
+
+  const lineToks = (i: number): Tok[] | null => {
+    const r = plan.refs[i]
+    return (r && toks?.[r[0]]?.[r[1]]) || null
+  }
+
   // Side-by-side rows: each run of deletions is paired line by line with the
   // run of additions that follows it; context lines appear on both sides.
-  type Cell = { no?: number; text: string; kind: 'del' | 'add' | 'ctx' }
+  type Cell = { no?: number; text: string; kind: 'del' | 'add' | 'ctx'; li: number }
   type SplitRow =
     | { kind: 'hunk'; text: string; hunk: number }
     | { kind: 'meta'; text: string }
@@ -75,16 +132,16 @@
       dels = []
       adds = []
     }
-    for (const l of lines) {
-      if (l.kind === 'del') dels.push({ no: l.oldNo, text: l.text.slice(1), kind: 'del' })
-      else if (l.kind === 'add') adds.push({ no: l.newNo, text: l.text.slice(1), kind: 'add' })
+    for (const [li, l] of lines.entries()) {
+      if (l.kind === 'del') dels.push({ no: l.oldNo, text: l.text.slice(1), kind: 'del', li })
+      else if (l.kind === 'add') adds.push({ no: l.newNo, text: l.text.slice(1), kind: 'add', li })
       else {
         flush()
         if (l.kind === 'hunk') rows.push({ kind: 'hunk', text: l.text, hunk: l.hunk! })
         else if (l.kind === 'meta') rows.push({ kind: 'meta', text: l.text })
         else {
           const t = l.text.slice(1)
-          rows.push({ kind: 'pair', left: { no: l.oldNo, text: t, kind: 'ctx' }, right: { no: l.newNo, text: t, kind: 'ctx' } })
+          rows.push({ kind: 'pair', left: { no: l.oldNo, text: t, kind: 'ctx', li }, right: { no: l.newNo, text: t, kind: 'ctx', li } })
         }
       }
     }
@@ -127,9 +184,13 @@
             {:else}
               <tr>
                 <td class="no {r.left?.kind ?? 'empty'}">{r.left?.no ?? ''}</td>
-                <td class="code {r.left?.kind ?? 'empty'}">{r.left?.text ?? ''}</td>
+                <td class="code {r.left?.kind ?? 'empty'}" class:hl={r.left && lineToks(r.left.li)}
+                  >{#if r.left}<Tokens toks={lineToks(r.left.li)} text={r.left.text} />{/if}</td
+                >
                 <td class="no {r.right?.kind ?? 'empty'}">{r.right?.no ?? ''}</td>
-                <td class="code {r.right?.kind ?? 'empty'}">{r.right?.text ?? ''}</td>
+                <td class="code {r.right?.kind ?? 'empty'}" class:hl={r.right && lineToks(r.right.li)}
+                  >{#if r.right}<Tokens toks={lineToks(r.right.li)} text={r.right.text} />{/if}</td
+                >
               </tr>
             {/if}
           {/each}
@@ -138,14 +199,19 @@
     {:else}
     <table>
       <tbody>
-        {#each lines as l}
+        {#each lines as l, i}
           {#if l.kind === 'hunk' && hunkActions.length}
             {@render hunkBar(l.text, l.hunk!, 3)}
           {:else}
+            {@const t = lineToks(i)}
             <tr class={l.kind}>
               <td class="no">{l.oldNo ?? ''}</td>
               <td class="no">{l.newNo ?? ''}</td>
-              <td class="code">{l.text}</td>
+              {#if t}
+                <td class="code hl"><span class="sign">{l.text[0]}</span><Tokens toks={t} /></td>
+              {:else}
+                <td class="code">{l.text}</td>
+              {/if}
             </tr>
           {/if}
         {/each}
@@ -287,6 +353,18 @@
   }
   .meta {
     color: var(--fg-faint);
+  }
+  /* With syntax colours the line background alone says added/removed;
+     the +/- sign keeps the line colour. */
+  td.code.hl,
+  .split td.code.hl {
+    color: var(--fg);
+  }
+  .add .sign {
+    color: var(--add-fg);
+  }
+  .del .sign {
+    color: var(--del-fg);
   }
   .msg {
     padding: 12px 14px;

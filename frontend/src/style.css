@@ -20,10 +20,36 @@
   --shadow: rgb(0 0 0 / 0.45);
   --sans: system-ui, -apple-system, 'Segoe UI', 'Ubuntu', sans-serif;
   --mono: 'JetBrains Mono', 'Fira Code', 'DejaVu Sans Mono', ui-monospace, monospace;
+  /* Syntax colours (lib/hlcore.ts). Chosen to stay readable on the diff's
+     green and red line backgrounds, so none of them is a plain green/red. */
+  --hl-fg: var(--fg);
+  --hl-comment: #7a8394;
+  --hl-keyword: #c4a1ff;
+  --hl-punct: #a3abb9;
+  --hl-string: #e5c07b;
+  --hl-constant: #f5a27a;
+  --hl-function: #6cb6ff;
+  --hl-type: #5fd3c4;
+  --hl-tag: #7ee081;
+  --hl-attr: #f2a7d6;
+  --hl-property: #9fd0f5;
+  --hl-variable: #f0c8a8;
+  --hl-link: var(--accent);
   color-scheme: dark;
 }
 
 :root[data-theme='light'] {
+  --hl-comment: #7d8590;
+  --hl-keyword: #7c3aed;
+  --hl-punct: #57606a;
+  --hl-string: #9a5b00;
+  --hl-constant: #c2410c;
+  --hl-function: #0b62c4;
+  --hl-type: #0f766e;
+  --hl-tag: #2f7d4f;
+  --hl-attr: #a21caf;
+  --hl-property: #0e6ba8;
+  --hl-variable: #9a3412;
   --bg: #eef1f5;
   --bg-panel: #f7f8fa;
   --bg-raised: #ffffff;
@@ -81,3 +107,20 @@ dd {
 ::-webkit-scrollbar-track {
   background: transparent;
 }
+
+/* Highlighted code (components/Tokens.svelte). */
+.hl-comment { color: var(--hl-comment); }
+.hl-keyword { color: var(--hl-keyword); }
+.hl-punct { color: var(--hl-punct); }
+.hl-string { color: var(--hl-string); }
+.hl-constant { color: var(--hl-constant); }
+.hl-function { color: var(--hl-function); }
+.hl-type { color: var(--hl-type); }
+.hl-tag { color: var(--hl-tag); }
+.hl-attr { color: var(--hl-attr); }
+.hl-property { color: var(--hl-property); }
+.hl-variable { color: var(--hl-variable); }
+.hl-link { color: var(--hl-link); }
+.hl-i { font-style: italic; }
+.hl-b { font-weight: 700; }
+.hl-u { text-decoration: underline; }
