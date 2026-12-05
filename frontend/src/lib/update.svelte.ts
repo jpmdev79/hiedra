@@ -24,8 +24,8 @@ export const updates = $state<{
 
 const EVERY = 6 * 60 * 60 * 1000
 
-// Automatic checks fail silently (offline, GitLab down); a manual one
-// (from "Acerca de") reports the error.
+// Automatic checks fail silently (offline, GitHub down); a manual one
+// (from "About") reports the error.
 export async function checkUpdate(manual = false) {
   if (updates.checking || updates.installing) return
   updates.checking = true

@@ -6,6 +6,7 @@
   import { openMenu } from '../lib/menu.svelte'
   import { rowItems } from '../lib/menus'
   import { prefs, setHideRemotes } from '../lib/prefs.svelte'
+  import { t, tn } from '../lib/i18n.svelte'
 
   let { history, selected, onselect, wip }: {
     history: History
@@ -39,7 +40,7 @@
   const displayOf = (i: number) => (wipAt >= 0 && i >= wipAt ? i + 1 : i)
 
   const graphWidth = $derived(
-    // At least wide enough for the "Grafo" column header.
+    // At least wide enough for the "Graph" column header.
     Math.max(56, Math.min(Math.max(...rows.map((r) => r.width), wipRow?.width ?? 1, 1) * LANE + 8, 360)),
   )
 
@@ -215,26 +216,26 @@
           bind:this={searchInput}
           bind:value={query}
           onkeydown={searchKeys}
-          placeholder="Buscar mensaje, autor, hash o rama"
+          placeholder={t('Search message, author, hash or branch')}
           spellcheck="false"
         />
         <span class="hits">
-          {#if q}{matches.length ? `${matchPos >= 0 ? matchPos + 1 : '–'} de ${matches.length}` : 'Sin resultados'}{/if}
+          {#if q}{matches.length ? t('{pos} of {total}', { pos: matchPos >= 0 ? matchPos + 1 : '–', total: matches.length }) : t('No results')}{/if}
         </span>
-        <button title="Anterior (Shift+Enter)" disabled={!matches.length} onclick={() => jump(-1)}><Icon name="up" /></button>
-        <button title="Siguiente (Enter)" disabled={!matches.length} onclick={() => jump(1)}><Icon name="down" /></button>
-        <button title="Cerrar (Esc)" onclick={closeSearch}><Icon name="x" /></button>
+        <button title={t('Previous (Shift+Enter)')} disabled={!matches.length} onclick={() => jump(-1)}><Icon name="up" /></button>
+        <button title={t('Next (Enter)')} disabled={!matches.length} onclick={() => jump(1)}><Icon name="down" /></button>
+        <button title={t('Close (Esc)')} onclick={closeSearch}><Icon name="x" /></button>
       </div>
     {:else}
-      <button class="open-search" onclick={openSearch} title="Buscar (Ctrl+F)"><Icon name="search" /> Buscar</button>
+      <button class="open-search" onclick={openSearch} title={t('Search (Ctrl+F)')}><Icon name="search" /> {t('Search')}</button>
     {/if}
-    <label class="toggle" title="Quita del grafo las ramas origin/* y los commits que solo están en ellas">
+    <label class="toggle" title={t('Remove origin/* branches and the commits only on them from the graph')}>
       <input type="checkbox" checked={prefs.hideRemotes} onchange={(e) => setHideRemotes(e.currentTarget.checked)} />
-      Ocultar remotas
+      {t('Hide remotes')}
     </label>
   </div>
   <div class="header">
-    <span>Grafo</span><span>Descripción</span><span class="author">Autor</span><span class="date">Fecha</span><span>Commit</span>
+    <span>{t('Graph')}</span><span>{t('Description')}</span><span class="author">{t('Author')}</span><span class="date">{t('Date')}</span><span>{t('Commit')}</span>
   </div>
   <div
     class="scroller"
@@ -244,10 +245,10 @@
     {onkeydown}
     tabindex="0"
     role="listbox"
-    aria-label="Historial de commits"
+    aria-label={t('Commit history')}
   >
     {#if count === 0}
-      <p class="empty">Este repositorio aún no tiene commits.</p>
+      <p class="empty">{t('This repository has no commits yet.')}</p>
     {/if}
     <div class="spacer" style="height: {count * ROW}px">
       {#each visible as item (item.wip ? WIP : commits[item.i].hash)}
@@ -274,9 +275,9 @@
             <span class="desc">
               <span class="wip-label">// WIP</span>
               <span class="subject">
-                {wip.files} fichero{wip.files === 1 ? '' : 's'} con cambios{wip.staged
-                  ? ` · ${wip.staged} en stage`
-                  : ''}
+                {wip.staged
+                  ? tn(wip.files, '{n} changed file · {staged} staged', '{n} changed files · {staged} staged', { staged: wip.staged })
+                  : tn(wip.files, '{n} changed file', '{n} changed files')}
               </span>
             </span>
             <span class="author"></span><span class="date"></span><span></span>
@@ -314,10 +315,10 @@
                 class="badge {b.kind}"
                 class:current={b.current}
                 style="--c: {laneColor(row.color)}"
-                title={b.kind === 'remote' ? 'Rama remota' : b.kind === 'tag' ? 'Tag' : 'Rama local'}
+                title={b.kind === 'remote' ? t('Remote branch') : b.kind === 'tag' ? t('Tag') : t('Local branch')}
               >
                 {#if b.current}<Icon name="check" />{/if}
-                {#if b.kind === 'tag'}<Icon name="tag" />{/if}{b.label}{#if b.remote}<span class="cloud" title="Sincronizada con remoto"><Icon name="cloud" /></span>{/if}
+                {#if b.kind === 'tag'}<Icon name="tag" />{/if}{b.label}{#if b.remote}<span class="cloud" title={t('In sync with remote')}><Icon name="cloud" /></span>{/if}
               </span>
             {/each}
             <span class="subject">{#each parts(c.subject) as p}{#if p.hit}<mark>{p.t}</mark>{:else}{p.t}{/if}{/each}</span>

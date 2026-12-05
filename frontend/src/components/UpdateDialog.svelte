@@ -3,6 +3,7 @@
   // be downloaded and replaced, the update itself.
   import { BrowserOpenURL } from '../../wailsjs/runtime/runtime'
   import { updates, installUpdate } from '../lib/update.svelte'
+  import { t } from '../lib/i18n.svelte'
   import Icon from './Icon.svelte'
 
   const info = $derived(updates.info!)
@@ -24,38 +25,38 @@
     onclick={(e) => e.stopPropagation()}
     onkeydown={() => {}}
   >
-    <h2 id="update-title"><Icon name="up" size={15} /> Hiedra {info.latest} disponible</h2>
-    <p class="dim">Tienes la versión {info.current}.</p>
+    <h2 id="update-title"><Icon name="up" size={15} /> {t('Hiedra {version} available', { version: info.latest })}</h2>
+    <p class="dim">{t('You have version {version}.', { version: info.current })}</p>
 
     {#if info.notes}
-      <h3>Novedades</h3>
+      <h3>{t("What's new")}</h3>
       <pre class="notes">{info.notes}</pre>
     {/if}
 
     {#if info.canInstall}
       <dl>
-        <dt>Descarga</dt>
+        <dt>{t('Downloads')}</dt>
         <dd><code>{info.asset}</code></dd>
-        <dt>Reemplaza</dt>
+        <dt>{t('Replaces')}</dt>
         <dd><code>{info.target}</code></dd>
       </dl>
-      <p class="dim">Se verifica con SHA256SUMS antes de instalarla. Después Hiedra se reinicia con tus pestañas.</p>
+      <p class="dim">{t('It is verified against SHA256SUMS before installing. Then Hiedra restarts with your tabs.')}</p>
     {:else}
-      <p class="reason"><Icon name="info" /> {info.reason} Puedes descargarla desde la página de la versión.</p>
+      <p class="reason"><Icon name="info" /> {info.reason} {t('You can download it from the release page.')}</p>
     {/if}
 
     {#if updates.error}<p class="error">{updates.error}</p>{/if}
 
     <div class="buttons">
-      <button onclick={() => BrowserOpenURL(info.url)} disabled={!info.url}>Ver en GitLab</button>
+      <button onclick={() => BrowserOpenURL(info.url)} disabled={!info.url}>{t('View on GitHub')}</button>
       <span class="spacer"></span>
-      <button onclick={close} disabled={updates.installing}>Más tarde</button>
+      <button onclick={close} disabled={updates.installing}>{t('Later')}</button>
       {#if info.canInstall}
         <button class="primary" bind:this={primary} onclick={installUpdate} disabled={updates.installing}>
-          {#if updates.installing}<span class="spin"></span> Descargando…{:else}Actualizar y reiniciar{/if}
+          {#if updates.installing}<span class="spin"></span> {t('Downloading…')}{:else}{t('Update and restart')}{/if}
         </button>
       {:else}
-        <button class="primary" bind:this={primary} onclick={() => BrowserOpenURL(info.url)}>Abrir página de descarga</button>
+        <button class="primary" bind:this={primary} onclick={() => BrowserOpenURL(info.url)}>{t('Open download page')}</button>
       {/if}
     </div>
   </div>

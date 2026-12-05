@@ -242,6 +242,10 @@ export function SetActive(arg1) {
   return window['go']['main']['App']['SetActive'](arg1);
 }
 
+export function SetLanguage(arg1) {
+  return window['go']['main']['App']['SetLanguage'](arg1);
+}
+
 export function Stage(arg1, arg2) {
   return window['go']['main']['App']['Stage'](arg1, arg2);
 }

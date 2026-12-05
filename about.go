@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"runtime"
 	"runtime/debug"
+
+	"hiedra/internal/update"
 )
 
 // wails.json is the single source of the version: it also stamps the
@@ -13,9 +15,9 @@ import (
 //go:embed wails.json
 var wailsJSON []byte
 
-const repoURL = "https://gitlab.com/jpuchades.dev/hiedra"
+const repoURL = "https://github.com/" + update.Repo
 
-// About describes this build for the "Acerca de" dialog.
+// About describes this build for the "About" dialog.
 type About struct {
 	Version  string `json:"version"`
 	Commit   string `json:"commit"` // short hash, "" when built outside git

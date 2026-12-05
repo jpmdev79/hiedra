@@ -123,6 +123,8 @@ export function SaveResolution(arg1:string,arg2:string,arg3:string):Promise<void
 
 export function SetActive(arg1:string):Promise<void>;
 
+export function SetLanguage(arg1:string):Promise<void>;
+
 export function Stage(arg1:string,arg2:Array<string>):Promise<void>;
 
 export function StageAll(arg1:string):Promise<void>;

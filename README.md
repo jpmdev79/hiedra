@@ -1,308 +1,311 @@
 # Hiedra
 
-Cliente visual de git para repositorios locales, al estilo de GitKraken: grafo de
-ramas, staging por trozos, merge y rebase con editor de conflictos, remotos,
-stash, tags y configuración de git, todo desde una ventana.
+A visual git client for local repositories, in the style of GitKraken: branch
+graph, hunk-by-hunk staging, merge and rebase with a conflict editor, remotes,
+stash, tags and git configuration, all from one window.
 
-Su rasgo principal es la **transparencia**: cada clic ejecuta comandos `git`
-reales y la app te los enseña. Una consola muestra el comando exacto (listo para
-copiar y pegar en la terminal) con su salida, y toda operación destructiva o que
-habla con un servidor remoto te muestra antes lo que va a ejecutar y te pide
-confirmación.
+Its defining trait is **transparency**: every click runs real `git` commands
+and the app shows them to you. A console shows the exact command (ready to copy
+and paste into a terminal) along with its output, and every operation that is
+destructive or talks to a remote server shows you beforehand what it is about
+to run and asks for confirmation.
 
-Hecho con Go + [Wails v2](https://wails.io) y Svelte 5 + TypeScript. Usa el
-`git` instalado en tu sistema, así que respeta tu configuración, tus hooks y tus
-credenciales.
+Built with Go + [Wails v2](https://wails.io) and Svelte 5 + TypeScript. It uses
+the `git` installed on your system, so it respects your configuration, your
+hooks and your credentials.
 
-![Grafo de commits](docs/screenshots/grafo.png)
+![Commit graph](docs/screenshots/grafo.png)
 
-## Contenido
+## Contents
 
-- [Funcionalidades](#funcionalidades)
-- [Instalación](#instalación)
-- [Uso](#uso)
-- [Atajos de teclado](#atajos-de-teclado)
-- [Dónde guarda sus datos](#dónde-guarda-sus-datos)
-- [Desarrollo](#desarrollo)
+- [Features](#features)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Keyboard shortcuts](#keyboard-shortcuts)
+- [Where it stores its data](#where-it-stores-its-data)
+- [Development](#development)
 
-## Funcionalidades
+## Features
 
-### Historial
+### History
 
-- **Grafo de commits** con carriles de colores, curvas en bifurcaciones y merges,
-  y etiquetas de ramas locales, remotas y tags. La rama actual va marcada y, si
-  una rama local coincide con su remota, se muestran juntas (☁).
-- **Detalle de commit**: mensaje completo, autor, fecha, SHA (copiable), padres
-  (navegables), ficheros cambiados y su diff.
-- **Diff unificado o lado a lado**, con números de línea.
-- **Colores de sintaxis** en diffs, ficheros y el editor de conflictos (PHP, Go,
+- **Commit graph** with colored lanes, curves at forks and merges, and labels
+  for local branches, remote branches and tags. The current branch is marked
+  and, when a local branch matches its remote, they are shown together (☁).
+- **Commit details**: full message, author, date, SHA (copyable), parents
+  (navigable), changed files and their diff.
+- **Unified or side-by-side diff**, with line numbers.
+- **Syntax highlighting** in diffs, files and the conflict editor (PHP, Go,
   JS/TS, JSX/TSX, Vue, HTML, CSS/SCSS/Less, C#, Java, Python, JSON, YAML, XML,
-  SQL, Markdown, shell, Dockerfile y Makefile), con la paleta de Hiedra en tema
-  claro y oscuro.
-- **Búsqueda** (Ctrl+F) por mensaje, autor, hash o nombre de rama/tag. Resalta
-  las coincidencias, atenúa el resto y salta entre ellas sin romper el grafo.
-- **Ocultar ramas remotas** del grafo.
-- **Refresco automático**: si haces commit, checkout o editas ficheros desde la
-  terminal o tu editor, la vista se actualiza sola.
+  SQL, Markdown, shell, Dockerfile and Makefile), using Hiedra's palette in
+  both light and dark themes.
+- **Search** (Ctrl+F) by message, author, hash or branch/tag name. It
+  highlights matches, dims everything else and jumps between them without
+  breaking the graph.
+- **Hide remote branches** from the graph.
+- **Automatic refresh**: if you commit, check out or edit files from the
+  terminal or your editor, the view updates by itself.
 
-### Historial de un fichero
+### File history
 
-![Historial de un fichero](docs/screenshots/historial-fichero.png)
+![File history](docs/screenshots/historial-fichero.png)
 
-El equivalente a `git log -p --follow -- <fichero>`, en la vista **Historial de
-ficheros** (selector junto a la rama, en la cabecera):
+The equivalent of `git log -p --follow -- <file>`, in the **File history**
+view (selector next to the branch, in the header):
 
-- **Árbol de ficheros** de la rama, remota, tag o commit que elijas, con filtro
-  por nombre.
-- **Commits que tocan el fichero**, siguiendo los renombrados: los anteriores al
-  cambio de nombre también aparecen, con el nombre antiguo indicado.
-- **Qué le hizo cada commit**: mensaje, autor, fecha y SHA, y debajo el diff de
-  ese fichero (unificado o lado a lado) o el **fichero completo** tal como quedó
-  en ese commit.
-- Se abre también con clic derecho → *Ver historial del fichero* desde el detalle
-  de un commit o desde los cambios sin commitear, o con el botón *Historial* sobre
-  el diff. *Ver en el grafo* (o doble clic en el commit) te lleva de vuelta.
+- **File tree** of the branch, remote, tag or commit you choose, with a name
+  filter.
+- **Commits that touch the file**, following renames: commits from before the
+  rename also appear, with the old name shown.
+- **What each commit did to it**: message, author, date and SHA, and below it
+  the diff of that file (unified or side by side) or the **whole file** as it
+  was at that commit.
+- It also opens with right-click → *View file history* from a commit's details
+  or from the uncommitted changes, or with the *History* button above the diff.
+  *Show in graph* (or double-clicking the commit) takes you back.
 
-### Cambios sin commitear
+### Uncommitted changes
 
-![Panel de cambios](docs/screenshots/working-tree.png)
+![Changes panel](docs/screenshots/working-tree.png)
 
-- **Fila `// WIP`** encima de HEAD con el número de ficheros cambiados.
-- Listas **Sin stage** y **En stage**. Stage y unstage por fichero, de todo, o
-  **por trozo** desde el propio diff.
-- **Descartar** cambios de un fichero o de un trozo, con confirmación.
-- **Caja de commit**: resumen (avisa a partir de 72 caracteres), descripción,
-  **amend** del último commit, «stage de todo y commit» y Ctrl+Enter para enviar.
-  El borrador se conserva aunque navegues por otros commits.
-- **Stash** de los cambios, con mensaje e incluyendo opcionalmente los ficheros
-  nuevos.
+- **`// WIP` row** above HEAD with the number of changed files.
+- **Unstaged** and **Staged** lists. Stage and unstage per file, everything,
+  or **per hunk** right from the diff.
+- **Discard** changes to a file or a hunk, with confirmation.
+- **Commit box**: summary (warns past 72 characters), description, **amend**
+  of the last commit, "Stage all and commit", and Ctrl+Enter to submit. The
+  draft is kept even if you browse other commits.
+- **Stash** your changes, with a message and optionally including new
+  (untracked) files.
 
-### Ramas, merge y rebase
+### Branches, merge and rebase
 
-- **Panel lateral** con las ramas locales (agrupadas por carpeta, con ↑↓ respecto
-  a su remota), los tags y los stashes. Clic: salta al commit. Doble clic:
-  checkout (en un stash: aplicarlo).
-- **Menú contextual** (clic derecho) en commits y ramas:
-  checkout (de una rama, de un commit suelto o de una rama remota como rama
-  local), crear / renombrar / borrar rama, **merge** en la rama actual,
-  **rebase** de la actual sobre otra, **cherry-pick**, **revert**, **reset**
-  (soft, mixed o hard, con explicación), crear tag y copiar SHA.
-- Cuando un merge, rebase, cherry-pick o revert se para por conflictos, aparece
-  un **banner** con *Abortar* y *Continuar*.
-- **Editor de conflictos de tres paneles** (estilo PhpStorm): *nuestro* |
-  *resultado editable* | *suyo*, alineados por bloques. En cada conflicto puedes
-  aceptar un lado, los dos o editar a mano; los cambios que no chocan ya vienen
-  integrados.
+- **Sidebar** with local branches (grouped by folder, with ↑↓ relative to
+  their remote), tags and stashes. Click: jump to the commit. Double-click:
+  check out (on a stash: apply it).
+- **Context menu** (right-click) on commits and branches:
+  check out (a branch, a detached commit, or a remote branch as a local
+  branch), create / rename / delete branch, **merge** into the current branch,
+  **rebase** the current branch onto another, **cherry-pick**, **revert**,
+  **reset** (soft, mixed or hard, with an explanation), create tag and copy
+  SHA.
+- When a merge, rebase, cherry-pick or revert stops because of conflicts, a
+  **banner** appears with *Abort* and *Continue*.
+- **Three-pane conflict editor** (PhpStorm style): *Ours* | *Result*
+  (editable) | *Theirs*, aligned by blocks. For each conflict you can accept
+  one side, both, or edit by hand; non-conflicting changes are already merged
+  in.
 
-![Editor de conflictos](docs/screenshots/conflictos.png)
+![Conflict editor](docs/screenshots/conflictos.png)
 
-### Remotos
+### Remotes
 
-- **Fetch**, **Pull** y **Push** desde la cabecera, con los commits por
-  delante y por detrás y la hora del último fetch.
-- Pull **solo fast-forward** por defecto. Si las ramas han divergido, te ofrece
-  rebase o merge explicando cada uno.
-- **Publicar** una rama nueva (`git push -u`) eligiendo el remoto.
-- **Push de tags**.
-- **Toda acción remota pide confirmación** y muestra el comando exacto.
-- Si falla la autenticación, explica cómo configurar las credenciales.
+- **Fetch**, **Pull** and **Push** from the header, with the commits ahead and
+  behind and the time of the last fetch.
+- Pull is **fast-forward only** by default. If the branches have diverged, it
+  offers rebase or merge, explaining each one.
+- **Publish** a new branch (`git push -u`), choosing the remote.
+- **Push tags**.
+- **Every remote action asks for confirmation** and shows the exact command.
+- If authentication fails, it explains how to set up credentials.
 
-### Varios repositorios
+### Multiple repositories
 
-- **Pestañas**, una por repositorio, que se restauran al volver a abrir la app.
-- **Repositorios recientes** en la pantalla de inicio y en el botón «+».
+- **Tabs**, one per repository, restored when you reopen the app.
+- **Recent repositories** on the welcome screen and in the "+" button.
 
-### Configuración de git
+### Language
 
-![Configuración](docs/screenshots/configuracion.png)
+The interface is in **English** by default and also available in **Spanish**
+(Español), including the messages that come from the backend. On first run it
+follows the system language (Spanish if the system is in Spanish, English
+otherwise); you can change it any time from the language menu (globe icon) in
+the tab bar.
 
-Con el botón ⚙ de la cabecera puedes editar la configuración **global** y la
-**del repositorio** lado a lado, viendo cuál se aplica, con una explicación en
-cada campo:
+### Git configuration
 
-- Identidad: `user.name`, `user.email`.
-- Remotos del repositorio: añadir, renombrar, quitar, cambiar la URL y convertir
-  entre HTTPS y SSH.
-- Credenciales y editor: `credential.helper`, `core.editor`, `core.autocrlf`.
-- Tabla avanzada con **todas** las claves, su ámbito y su origen.
+![Settings](docs/screenshots/configuracion.png)
 
-Los cambios no se aplican hasta pulsar **Guardar**, que muestra los comandos
-`git config` / `git remote` que se van a ejecutar.
+With the ⚙ button in the header you can edit the **global** and the
+**repository** configuration side by side, seeing which one applies, with an
+explanation for each field:
 
-### Consola de comandos
+- Identity: `user.name`, `user.email`.
+- Repository remotes: add, rename, remove, change the URL and convert between
+  HTTPS and SSH.
+- Credentials and editor: `credential.helper`, `core.editor`, `core.autocrlf`.
+- Advanced table with **all** keys, their scope and their origin.
 
-Panel inferior con todos los comandos git que ejecuta la app: el comando exacto,
-si fue bien o mal, cuánto tardó y su salida (clic para desplegar). Por defecto
-muestra los que modifican el repositorio; con la casilla **Lecturas** también
-ves las consultas (`log`, `show`, `diff`…).
+Changes are not applied until you press **Save**, which shows the
+`git config` / `git remote` commands that are about to run.
 
-## Instalación
+### Command console
 
-Las versiones compiladas están en la sección **Releases** del repositorio.
+Bottom panel with every git command the app runs: the exact command, whether
+it succeeded or failed, how long it took and its output (click to expand). By
+default it shows the ones that modify the repository; with the **Reads**
+checkbox you also see the queries (`log`, `show`, `diff`…).
+
+## Installation
+
+Prebuilt versions are in the repository's **Releases** section.
 
 ### Linux / WSL2
 
-Requisitos: `git`, GTK 3 y WebKitGTK 4.1. En Debian/Ubuntu:
+Requirements: `git`, GTK 3 and WebKitGTK 4.1. On Debian/Ubuntu:
 
 ```sh
 sudo apt install git libgtk-3-0 libwebkit2gtk-4.1-0
 ```
 
-Instalación:
+Installation:
 
 ```sh
 chmod +x hiedra-linux-amd64
-mv hiedra-linux-amd64 ~/.local/bin/hiedra    # o cualquier carpeta de tu PATH
+mv hiedra-linux-amd64 ~/.local/bin/hiedra    # or any folder in your PATH
 ```
 
-En **WSL2** la ventana se muestra en Windows gracias a WSLg (Windows 10 21H2+ u
-11). Usa esta versión para los repositorios que tengas **dentro** de WSL
-(`~/projects/...`): es mucho más rápida que acceder a ellos desde Windows.
+On **WSL2** the window shows up in Windows thanks to WSLg (Windows 10 21H2+ or
+11). Use this version for repositories that live **inside** WSL
+(`~/projects/...`): it is much faster than accessing them from Windows.
 
-> Si en la terminal ves `libEGL warning: ... Permission denied`, añade tu usuario
-> al grupo `render` (`sudo usermod -aG render $USER`) y reinicia WSL
-> (`wsl --shutdown`) para que WebKit use la GPU. Son avisos inofensivos.
+> If the terminal shows `libEGL warning: ... Permission denied`, add your user
+> to the `render` group (`sudo usermod -aG render $USER`) and restart WSL
+> (`wsl --shutdown`) so that WebKit uses the GPU. The warnings are harmless.
 
 ### Windows
 
-Requisitos:
+Requirements:
 
-- [Git for Windows](https://git-scm.com/download/win), que incluye el gestor de
-  credenciales.
-- WebView2, que ya viene con Windows 10 y 11.
+- [Git for Windows](https://git-scm.com/download/win), which includes the
+  credential manager.
+- WebView2, which already ships with Windows 10 and 11.
 
-Descarga `hiedra-windows-amd64.exe` y ejecútalo. Como el ejecutable no está
-firmado, SmartScreen puede avisar la primera vez («Más información» →
-«Ejecutar de todas formas»).
+Download `hiedra-windows-amd64.exe` and run it. Since the executable is not
+signed, SmartScreen may warn you the first time ("More info" → "Run anyway").
 
-Usa esta versión para los repositorios que estén en el disco de Windows
-(`C:\...`). Para repositorios dentro de WSL, mejor la versión de Linux.
+Use this version for repositories on the Windows drive (`C:\...`). For
+repositories inside WSL, the Linux version is a better fit.
 
 ### macOS
 
-Requisitos: `git`. El de Apple viene con las Command Line Tools
-(`xcode-select --install`) e incluye el gestor de credenciales del llavero
-(`osxkeychain`). El de Homebrew también sirve. No hace falta nada más: la
-ventana usa el WebKit del sistema. Funciona en Intel y Apple Silicon (macOS
-10.13+).
+Requirements: `git`. Apple's comes with the Command Line Tools
+(`xcode-select --install`) and includes the keychain credential manager
+(`osxkeychain`). Homebrew's works too. Nothing else is needed: the window uses
+the system WebKit. It runs on Intel and Apple Silicon (macOS 10.13+).
 
-Descarga `hiedra-macos-universal.zip`, descomprímelo y mueve `hiedra.app` a
-*Aplicaciones* (puedes renombrarla a `Hiedra.app`). Como la app no está
-firmada, la primera vez macOS dirá que no puede abrirla o que «está dañada».
-Quítale la cuarentena:
+Download `hiedra-macos-universal.zip`, unzip it and move `Hiedra.app` to
+*Applications*. Since the app is not signed, the first time macOS will say it
+cannot open it or that it "is damaged". Remove the quarantine flag:
 
 ```sh
 xattr -dr com.apple.quarantine /Applications/Hiedra.app
 ```
 
-o haz clic derecho en la app → *Abrir* → *Abrir*.
+or right-click the app → *Open* → *Open*.
 
-Para lanzarla desde la terminal como en Linux, enlaza el ejecutable que va
-dentro de la app en una carpeta de tu PATH:
-
-```sh
-ln -s /Applications/Hiedra.app/Contents/MacOS/hiedra /usr/local/bin/hiedra
-# en Apple Silicon con Homebrew también vale /opt/homebrew/bin/hiedra
-```
-
-### Actualizaciones
-
-Hiedra comprueba al arrancar, y luego cada 6 horas, si hay una versión nueva en
-GitLab. Si la hay, aparece **Nueva versión X.Y.Z** en la barra de pestañas. Al
-pulsarlo ves las novedades, qué se va a descargar y qué fichero se reemplaza;
-con **Actualizar y reiniciar** la descarga, la verifica con `SHA256SUMS`, sustituye
-la instalación y se vuelve a abrir con tus pestañas. También puedes buscar
-actualizaciones a mano en *Acerca de* (ⓘ).
-
-- **Linux / WSL2**: se reemplaza el binario (por ejemplo `~/.local/bin/hiedra`).
-  Si está en una carpeta donde tu usuario no puede escribir, como
-  `/usr/local/bin`, el botón abre la página de descarga.
-- **Windows**: el `.exe` en uso se renombra a `.exe.old` y se borra en el
-  siguiente arranque.
-- **macOS**: se sustituye `Hiedra.app`. Mientras las versiones no incluyan el
-  `.zip` de macOS, verás el aviso con un enlace a la página de descarga.
-
-## Uso
+To launch it from the terminal as on Linux, link the executable inside the app
+into a folder in your PATH:
 
 ```sh
-hiedra                 # abre el repo de la carpeta actual (o tus pestañas guardadas)
-hiedra ~/projects/foo  # abre ese repo (en una pestaña nueva si ya tenías otras)
-hiedra -f .            # se queda enganchado a la terminal y muestra los logs
+ln -s /Applications/Hiedra.app/Contents/MacOS/Hiedra /usr/local/bin/hiedra
+# on Apple Silicon with Homebrew, /opt/homebrew/bin/hiedra works too
 ```
 
-En Linux y macOS, Hiedra se separa de la terminal al arrancar (como `code .`) y
-te devuelve el prompt. Sus mensajes van al log (ver
-[Dónde guarda sus datos](#dónde-guarda-sus-datos)). Si la abres desde el Dock o
-el Finder en vez de la terminal, recupera tus pestañas guardadas.
+### Updates
 
-### Flujos habituales
+Hiedra checks GitHub for a new version at startup and then every 6 hours. If
+there is one, **New version X.Y.Z** appears in the tab bar. Clicking it shows
+you what's new, what will be downloaded and which file gets replaced; **Update
+and restart** downloads it, verifies it against `SHA256SUMS`, replaces the
+installation and reopens with your tabs. You can also check for updates
+manually in *About Hiedra* (ⓘ).
 
-| Quiero… | Cómo |
+- **Linux / WSL2**: the binary is replaced (for example `~/.local/bin/hiedra`).
+  If it is in a folder your user cannot write to, such as `/usr/local/bin`,
+  the button opens the download page instead.
+- **Windows**: the running `.exe` is renamed to `.exe.old` and deleted on the
+  next start.
+- **macOS**: `Hiedra.app` is replaced. As long as releases do not include the
+  macOS `.zip`, you will see the notice with a link to the download page.
+
+## Usage
+
+```sh
+hiedra                 # opens the repo in the current folder (or your saved tabs)
+hiedra ~/projects/foo  # opens that repo (in a new tab if you already had others)
+hiedra -f .            # stays attached to the terminal and shows the logs
+```
+
+On Linux and macOS, Hiedra detaches from the terminal at startup (like
+`code .`) and gives you the prompt back. Its messages go to the log (see
+[Where it stores its data](#where-it-stores-its-data)). If you open it from
+the Dock or Finder instead of the terminal, it restores your saved tabs.
+
+### Common workflows
+
+| I want to… | How |
 |---|---|
-| Hacer un commit | Selecciona la fila `// WIP`, haz *Stage* de los ficheros o de los trozos que quieras, escribe el resumen y pulsa Ctrl+Enter. |
-| Subir solo parte de un fichero | En el diff de la fila WIP, pulsa *Stage trozo* en el trozo que quieras. |
-| Cambiar de rama | Doble clic en la rama del panel lateral. |
-| Crear una rama | Clic derecho en un commit o una rama → *Crear rama aquí…*. |
-| Integrar una rama | Clic derecho en ella → *Merge X en main*. Si hay conflictos, *Resolver…* en cada fichero y luego *Continuar*. |
-| Traer cambios del servidor | *Fetch* para ver qué hay, *Pull* para integrarlo. |
-| Subir mis commits | *Push* (o *Publicar* si la rama es nueva). |
-| Guardar cambios para después | Botón *Stash* junto a la caja de commit; recupéralos con doble clic en el stash. |
-| Deshacer un commit ya subido | Clic derecho → *Revert* (crea un commit que lo deshace). |
-| Deshacer commits locales | Clic derecho en el commit destino → *Reset de main a este commit…* y elige soft, mixed o hard. |
-| Ver cómo ha cambiado un fichero | *Historial de ficheros* en la cabecera → elige el fichero en el árbol y luego un commit. O clic derecho en el fichero → *Ver historial del fichero*. |
-| Ver qué ha hecho la app | Despliega la consola inferior; activa *Lecturas* para verlo todo. |
+| Make a commit | Select the `// WIP` row, *Stage* the files or hunks you want, write the summary and press Ctrl+Enter. |
+| Commit only part of a file | In the diff of the WIP row, press *Stage hunk* on the hunk you want. |
+| Switch branches | Double-click the branch in the sidebar. |
+| Create a branch | Right-click a commit or a branch → *Create branch here…*. |
+| Merge a branch | Right-click it → *Merge X into main*. If there are conflicts, *Resolve…* on each file and then *Continue*. |
+| Get changes from the server | *Fetch* to see what's there, *Pull* to integrate it. |
+| Push my commits | *Push* (or *Publish* if the branch is new). |
+| Save changes for later | *Stash* button next to the commit box; get them back by double-clicking the stash. |
+| Undo a commit that was already pushed | Right-click → *Revert* (creates a commit that undoes it). |
+| Undo local commits | Right-click the target commit → *Reset main to this commit…* and choose soft, mixed or hard. |
+| See how a file has changed | *File history* in the header → pick the file in the tree and then a commit. Or right-click the file → *View file history*. |
+| See what the app has done | Expand the bottom console; turn on *Reads* to see everything. |
 
-## Atajos de teclado
+## Keyboard shortcuts
 
-| Atajo | Acción |
+| Shortcut | Action |
 |---|---|
-| ↑ / ↓, RePág / AvPág | Moverse por el grafo |
-| ↑ / ↓ | Moverse por los commits de un fichero (en *Historial de ficheros*) |
-| Ctrl+F | Buscar en el historial |
-| Enter / Shift+Enter | Siguiente / anterior resultado |
-| Esc | Cerrar la búsqueda, el menú o el diálogo |
-| Ctrl+Enter | Hacer commit (en la caja de commit) |
-| Ctrl+Tab / Ctrl+Shift+Tab | Pestaña siguiente / anterior |
-| Clic central en una pestaña | Cerrarla |
+| ↑ / ↓, PgUp / PgDn | Move through the graph |
+| ↑ / ↓ | Move through a file's commits (in *File history*) |
+| Ctrl+F | Search the history |
+| Enter / Shift+Enter | Next / previous result |
+| Esc | Close the search, the menu or the dialog |
+| Ctrl+Enter | Commit (in the commit box) |
+| Ctrl+Tab / Ctrl+Shift+Tab | Next / previous tab |
+| Middle-click on a tab | Close it |
 
-En macOS, Cmd+F y Cmd+Enter funcionan igual que Ctrl+F y Ctrl+Enter. Para
-cambiar de pestaña se usa Ctrl+Tab, como en el navegador.
+On macOS, Cmd+F and Cmd+Enter work the same as Ctrl+F and Ctrl+Enter.
+Switching tabs uses Ctrl+Tab, as in the browser.
 
-## Dónde guarda sus datos
+## Where it stores its data
 
-| Qué | Dónde |
+| What | Where |
 |---|---|
-| Pestañas abiertas y recientes | Linux: `~/.config/hiedra/state.json`<br>macOS: `~/Library/Application Support/hiedra/state.json`<br>Windows: `%AppData%\hiedra\state.json` |
-| Log de la app | Linux: `~/.cache/hiedra/hiedra.log`<br>macOS: `~/Library/Caches/hiedra/hiedra.log` |
-| Tamaños de paneles, modo de diff, filtros, tema | Almacenamiento local de la ventana |
+| Open tabs and recent repositories | Linux: `~/.config/hiedra/state.json`<br>macOS: `~/Library/Application Support/hiedra/state.json`<br>Windows: `%AppData%\hiedra\state.json` |
+| App log | Linux: `~/.cache/hiedra/hiedra.log`<br>macOS: `~/Library/Caches/hiedra/hiedra.log` |
+| Panel sizes, diff mode, filters, theme, language | The window's local storage |
 
-La app se llamaba Kraken: al arrancar por primera vez como Hiedra recupera las
-pestañas y recientes de la carpeta `kraken` equivalente si existe.
+Hiedra does not store passwords or tokens: it uses git's credential manager.
 
-Hiedra no guarda contraseñas ni tokens: usa el gestor de credenciales de git.
+## Development
 
-## Desarrollo
+Requirements: Go 1.25+, Node 20+ and the Wails CLI. Also, on Linux,
+`build-essential pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev`, and on macOS,
+the Xcode Command Line Tools (`xcode-select --install`).
 
-Requisitos: Go 1.25+, Node 20+ y el CLI de Wails. Además, en Linux,
-`build-essential pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev`, y en macOS, las
-Command Line Tools de Xcode (`xcode-select --install`).
+### Building on Linux / WSL2 step by step
 
-### Compilar en Linux / WSL2 paso a paso
+Tested on Ubuntu 26.04 under WSL2. On native Linux the steps are the same,
+skipping the first one.
 
-Probado en Ubuntu 26.04 bajo WSL2. En un Linux nativo los pasos son los
-mismos, saltándote el primero.
-
-**1. WSL2 con WSLg.** Desde PowerShell en Windows, actualiza WSL para tener
-WSLg (lo que muestra las ventanas de Linux en el escritorio de Windows):
+**1. WSL2 with WSLg.** From PowerShell on Windows, update WSL to get WSLg
+(which shows Linux windows on the Windows desktop):
 
 ```powershell
 wsl --update
 wsl --shutdown
-wsl --version     # debe aparecer una línea «Versión de WSLg»
+wsl --version     # there must be a "WSLg version" line
 ```
 
-**2. Dependencias del sistema** (compilador de C, cabeceras de GTK y WebKit, y
-git):
+**2. System dependencies** (C compiler, GTK and WebKit headers, and git):
 
 ```sh
 sudo apt update
@@ -310,9 +313,9 @@ sudo apt install -y build-essential pkg-config git curl \
   libgtk-3-dev libwebkit2gtk-4.1-dev
 ```
 
-**3. Go 1.25 o superior.** El paquete `golang-go` de algunas versiones de
-Ubuntu se queda corto; lo más fiable es el tarball oficial (mira la última
-versión en <https://go.dev/dl/>):
+**3. Go 1.25 or later.** The `golang-go` package in some Ubuntu releases is
+too old; the most reliable option is the official tarball (check the latest
+version at <https://go.dev/dl/>):
 
 ```sh
 curl -LO https://go.dev/dl/go1.25.5.linux-amd64.tar.gz
@@ -321,151 +324,160 @@ sudo tar -C /usr/local -xzf go1.25.5.linux-amd64.tar.gz
 rm go1.25.5.linux-amd64.tar.gz
 ```
 
-Añade Go y la carpeta donde `go install` deja los binarios a tu PATH, en
-`~/.bashrc` o `~/.zshrc`:
+Add Go and the folder where `go install` puts binaries to your PATH, in
+`~/.bashrc` or `~/.zshrc`:
 
 ```sh
 export PATH="$PATH:/usr/local/go/bin:$HOME/go/bin"
 ```
 
-Abre una terminal nueva (o `source ~/.zshrc`) y comprueba con `go version`.
+Open a new terminal (or `source ~/.zshrc`) and check with `go version`.
 
-**4. Node 20 o superior.** Con [nvm](https://github.com/nvm-sh/nvm):
+**4. Node 20 or later.** With [nvm](https://github.com/nvm-sh/nvm):
 
 ```sh
 curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
-# abre una terminal nueva
+# open a new terminal
 nvm install --lts
-node -v    # v20 o superior
+node -v    # v20 or later
 ```
 
-Si tu Ubuntu trae ya Node 20+ (`apt-cache policy nodejs`), también vale
-`sudo apt install -y nodejs npm`.
+If your Ubuntu already ships Node 20+ (`apt-cache policy nodejs`),
+`sudo apt install -y nodejs npm` works too.
 
-**5. CLI de Wails** (v2, la misma versión que usa `go.mod`):
+**5. Wails CLI** (v2, the same version `go.mod` uses):
 
 ```sh
 go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.0
 wails doctor
 ```
 
-`wails doctor` debe listar GTK, WebKit (`libwebkit2gtk-4.1-dev`), gcc, pkg-config
-y npm como instalados. Si dice que falta `libwebkit2gtk-4.0-dev`, ignóralo:
-Hiedra usa la 4.1 mediante la etiqueta `webkit2_41`.
+`wails doctor` should list GTK, WebKit (`libwebkit2gtk-4.1-dev`), gcc,
+pkg-config and npm as installed. If it says `libwebkit2gtk-4.0-dev` is
+missing, ignore it: Hiedra uses 4.1 through the `webkit2_41` tag.
 
-**6. Clonar el repositorio** dentro del sistema de ficheros de WSL (en `~`, no en
-`/mnt/c/...`, que es mucho más lento):
+**6. Clone the repository** inside the WSL file system (under `~`, not in
+`/mnt/c/...`, which is much slower):
 
 ```sh
 mkdir -p ~/projects && cd ~/projects
-git clone https://gitlab.com/jpuchades.dev/hiedra.git
+git clone https://github.com/jpmdev79/hiedra.git
 cd hiedra
 ```
 
-**7. Compilar.** `wails build` instala las dependencias del frontend
-(`npm install`), lo compila y lo empaqueta dentro del binario de Go:
+**7. Build.** `wails build` installs the frontend dependencies
+(`npm install`), builds it and bundles it into the Go binary:
 
 ```sh
 wails build -clean -tags webkit2_41 -platform linux/amd64 -trimpath -ldflags "-s -w"
 ```
 
-El resultado es un único ejecutable en `build/bin/hiedra`. Pruébalo con
+The result is a single executable at `build/bin/hiedra`. Try it with
 `./build/bin/hiedra -f .`
 
-**8. Instalar** en una carpeta de tu PATH:
+**8. Install** it into a folder in your PATH:
 
 ```sh
 mkdir -p ~/.local/bin
 cp build/bin/hiedra ~/.local/bin/hiedra
-hiedra ~/projects/algun-repo
+hiedra ~/projects/some-repo
 ```
 
-En Ubuntu `~/.local/bin` entra en el PATH al abrir una sesión nueva si la carpeta
-existe; si no, añádelo como en el paso 3.
+On Ubuntu, `~/.local/bin` is added to the PATH when a new session starts if the
+folder exists; if not, add it as in step 3.
 
-**Problemas frecuentes**
+**Common problems**
 
-- `wails: command not found` o `go: command not found`: falta el `export PATH`
-  del paso 3, o no has abierto una terminal nueva.
-- `Package webkit2gtk-4.0 was not found`: te has dejado `-tags webkit2_41` en
+- `wails: command not found` or `go: command not found`: the `export PATH`
+  from step 3 is missing, or you have not opened a new terminal.
+- `Package webkit2gtk-4.0 was not found`: you left out `-tags webkit2_41` in
   `wails build` / `wails dev`.
-- `Package gtk+-3.0 was not found` o `gcc: not found`: falta el paso 2.
-- No aparece ninguna ventana o sale `cannot open display`: WSLg no está activo;
-  repite el paso 1 y comprueba que `echo $DISPLAY $WAYLAND_DISPLAY` no está
-  vacío.
-- Avisos `libEGL warning`: ver la nota de *Instalación → Linux / WSL2*.
+- `Package gtk+-3.0 was not found` or `gcc: not found`: step 2 is missing.
+- No window appears or you get `cannot open display`: WSLg is not active;
+  repeat step 1 and check that `echo $DISPLAY $WAYLAND_DISPLAY` is not empty.
+- `libEGL warning` messages: see the note in *Installation → Linux / WSL2*.
 
-### Otras tareas
+### Other tasks
 
 ```sh
-# desarrollo con recarga en caliente (también en http://localhost:34115)
+# development with hot reload (also at http://localhost:34115)
 WAILS_DEV_ALLOWED_HOSTS=wails.localhost \
-  wails dev -tags webkit2_41 -appargs ~/projects/algun-repo
+  wails dev -tags webkit2_41 -appargs ~/projects/some-repo
 
-go test ./internal/...      # tests (crean repos temporales; no tocan tu ~/.gitconfig)
-go generate ./...           # tras añadir o cambiar métodos exportados de Session
+go test ./internal/...      # tests (they create temporary repos; they don't touch your ~/.gitconfig)
+go generate ./...           # after adding or changing exported Session methods
 
-# versiones de distribución
+# distribution builds
 wails build -clean -tags webkit2_41 -platform linux/amd64 -trimpath -ldflags "-s -w"
 wails build -platform windows/amd64 -trimpath -ldflags "-s -w" -o hiedra.exe
 ```
 
-La versión de macOS **solo se puede compilar en un Mac** (Wails no hace
-compilación cruzada a macOS):
+The macOS version **can only be built on a Mac** (Wails does not
+cross-compile to macOS):
 
 ```sh
-wails build -clean -platform darwin/universal -trimpath -ldflags "-s -w"
-# genera build/bin/hiedra.app (Intel + Apple Silicon); para la release:
-ditto -c -k --keepParent build/bin/hiedra.app hiedra-macos-universal.zip
+wails build -clean -platform darwin/universal -trimpath -ldflags "-s -w" -o Hiedra
+# produces build/bin/Hiedra.app (Intel + Apple Silicon); for the release:
+ditto -c -k --keepParent build/bin/Hiedra.app hiedra-macos-universal.zip
 ```
 
-Para usarla en tu propio Mac basta con copiar `build/bin/hiedra.app` a
-`/Applications`. Al haberla compilado tú, macOS no le pone cuarentena.
+The executable inside the bundle is `Hiedra.app/Contents/MacOS/Hiedra`. To use
+it on your own Mac, just copy `build/bin/Hiedra.app` to `/Applications`. Since
+you built it yourself, macOS does not quarantine it.
 
-### Publicar una versión
+### Publishing a release
 
-Cada versión publicada en GitLab es lo que las apps instaladas ofrecen como
-actualización. Desde la raíz del repo, en `main` y sin cambios pendientes:
+Every release published on GitHub is what installed apps offer as an update.
+You need a fine-grained GitHub token with **Contents: Read and write**
+permission on the repository. From the repo root, on `main` and with no
+pending changes:
 
 ```sh
-export GITLAB_TOKEN=glpat-…            # token personal con permiso «api»
-go run ./internal/release 2.1.0         # o -dry-run para probar sin publicar
+read -rs GITHUB_TOKEN && export GITHUB_TOKEN   # paste the token (it is not echoed)
+go run ./internal/release 2.1.0                # or -dry-run to try it without publishing
 ```
 
-El comando:
+The command:
 
-1. Comprueba que la versión es mayor que la de `wails.json` y que `main` está al
-   día con `origin`.
-2. Sube la versión en `wails.json`, hace el commit «Release v2.1.0» y crea el tag.
-3. Compila Linux y Windows en `dist/v2.1.0/` y genera `SHA256SUMS`.
-4. Te enseña los ficheros y las notas (los asuntos de los commits desde la
-   versión anterior; usa `-notes fichero.md` para escribirlas tú) y pregunta
-   **¿Publicar?**. Si contestas que no, deshace el commit y el tag.
-5. Sube los ficheros al registro de paquetes de GitLab, hace `git push origin
-   main v2.1.0` y crea la release con los ficheros enlazados.
+1. Checks that the version is newer than the one in `wails.json`, that you are
+   on `main` with no uncommitted changes, that `main` is not behind `origin`
+   and that the tag does not exist yet.
+2. Bumps the version in `wails.json`, makes the commit "Release v2.1.0" and
+   creates the tag.
+3. Builds Linux and Windows into `dist/v2.1.0/` and generates `SHA256SUMS`.
+4. Shows you the files, the notes (the commit subjects since the previous
+   release; use `-notes file.md` to write them yourself) and what it will do,
+   and asks **Publish? [y/N]**. Unless you answer `y` (or `yes`), it undoes the commit
+   and the tag. With `-dry-run` it stops here, leaves the files in `dist/` and
+   undoes the commit and the tag.
+5. Creates the release on GitHub as a draft and uploads the files to it, runs
+   `git push origin main v2.1.0` and publishes the draft. If creating the
+   draft or an upload fails, it deletes the draft and undoes the commit and
+   the tag, so nothing is published.
 
-Para incluir macOS, compila el `.zip` en un Mac (ver arriba) y añádelo con
+To include macOS, build the `.zip` on a Mac (see above) and add it with
 `-mac hiedra-macos-universal.zip`.
 
-Para probar una actualización de punta a punta sin publicar, sirve
-`dist/vX.Y.Z/` junto a un `latest.json` con el formato de la API de releases de
-GitLab y arranca Hiedra con `HIEDRA_UPDATE_API=http://localhost:8765/latest.json`.
-Con esa variable también se puede actualizar una versión de `wails dev`.
+To test an update end to end without publishing, serve `dist/vX.Y.Z/` along
+with a `latest.json` in the format of GitHub's releases API and start Hiedra
+with `HIEDRA_UPDATE_API=http://localhost:8765/latest.json`. With that variable
+a `wails dev` build can be updated too.
 
-### Estructura
+### Structure
 
-| Ruta | Contenido |
+| Path | Contents |
 |---|---|
-| `main.go`, `app.go` | Arranque, pestañas, recientes y estado persistido |
-| `session*.go` | Un repositorio abierto: todo lo que la interfaz puede hacer con él |
-| `app_bind_gen.go` | Generado por `internal/genbind`: envoltorios con el id de pestaña para Wails |
-| `internal/git` | Capa sobre el CLI de git: lectura, comandos de escritura y registro de cada ejecución |
-| `internal/graph` | Cálculo de carriles del grafo (puro y con tests) |
-| `internal/watch` | Vigilancia de `.git` y del working tree con fsnotify |
-| `internal/update`, `update.go` | Buscar versiones nuevas en GitLab, verificarlas e instalarlas |
-| `internal/release` | Comando para publicar una versión (compilar, subir, crear la release) |
-| `frontend/src` | Interfaz en Svelte 5: grafo, paneles, diálogos, consola, configuración |
+| `main.go`, `app.go` | Startup, tabs, recent repositories and persisted state |
+| `session*.go` | One open repository: everything the UI can do with it |
+| `app_bind_gen.go` | Generated by `internal/genbind`: wrappers with the tab id for Wails |
+| `internal/git` | Layer over the git CLI: reads, write commands and a log of every run |
+| `internal/graph` | Graph lane computation (pure and tested) |
+| `internal/watch` | Watches `.git` and the working tree with fsnotify |
+| `internal/update`, `update.go` | Look for new versions on GitHub, verify and install them |
+| `internal/release` | Command to publish a release (build, upload, create the release) |
+| `internal/i18n` | Translations of backend messages (catalogs keyed by the English text, e.g. `es.go`) |
+| `frontend/src/lib/i18n.svelte.ts`, `frontend/src/lib/i18n/` | UI translations: the English text is the key and `es.ts` maps it to Spanish. To add a language, copy `es.ts` |
+| `frontend/src` | Svelte 5 UI: graph, panels, dialogs, console, settings |
 
-Cada comando git es un valor `git.Cmd` que se puede **mostrar antes de
-ejecutarlo**. Así es como los diálogos de confirmación enseñan exactamente lo que
-va a pasar.
+Every git command is a `git.Cmd` value that can be **shown before it runs**.
+That is how the confirmation dialogs show exactly what is going to happen.

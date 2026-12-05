@@ -1,5 +1,6 @@
 <script lang="ts">
   import { dialog, answer } from '../lib/confirm.svelte'
+  import { t } from '../lib/i18n.svelte'
   import Icon from './Icon.svelte'
 
   let confirmBtn = $state<HTMLButtonElement>()
@@ -91,10 +92,10 @@
             {/each}
           </fieldset>
         {/if}
-        <div class="label">Se ejecutará:</div>
+        <div class="label">{t('Will run:')}</div>
         <pre class:error={previewError}>{commands.join('\n')}</pre>
         <div class="buttons">
-          <button type="button" class="cancel" onclick={() => answer(false)}>Cancelar</button>
+          <button type="button" class="cancel" onclick={() => answer(false)}>{t('Cancel')}</button>
           <button type="submit" class:danger class="confirm" bind:this={confirmBtn} disabled={!canConfirm}>
             {dialog.req.action}
           </button>

@@ -1,16 +1,17 @@
-// Command release publishes a new Hiedra version on GitLab, so that the
+// Command release publishes a new Hiedra version on GitHub, so that the
 // app's update check (internal/update) finds it:
 //
-//	GITLAB_TOKEN=glpat-… go run ./internal/release 2.1.0
+//	GITHUB_TOKEN=github_pat_… go run ./internal/release 2.1.0
 //
 // It bumps the version in wails.json, commits and tags "Release vX.Y.Z",
 // builds Linux and Windows (macOS needs a Mac: pass its zip with -mac),
-// writes SHA256SUMS, shows a summary and, once confirmed, uploads the files
-// to the project's generic package registry, pushes main and the tag and
-// creates the release with the files linked. If it stops before
-// publishing, the commit and tag are undone.
+// writes SHA256SUMS, shows a summary and, once confirmed, creates a draft
+// release with the files attached, pushes main and the tag and publishes
+// the draft. If it stops before pushing, the draft, commit and tag are
+// undone.
 //
-// The token needs the "api" scope. Run it from the repository root.
+// The token needs "Contents: Read and write" on the repository (a
+// fine-grained token). Run it from the repository root.
 package main
 
 import (
@@ -24,6 +25,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -38,7 +40,7 @@ func main() {
 	macZip := flag.String("mac", "", "hiedra-macos-universal.zip built on a Mac, to include")
 	dryRun := flag.Bool("dry-run", false, "build and show the summary, then undo; publish nothing")
 	flag.Usage = func() {
-		fmt.Fprintln(os.Stderr, "usage: GITLAB_TOKEN=… go run ./internal/release [-notes file] [-mac zip] [-dry-run] X.Y.Z")
+		fmt.Fprintln(os.Stderr, "usage: GITHUB_TOKEN=… go run ./internal/release [-notes file] [-mac zip] [-dry-run] X.Y.Z")
 		flag.PrintDefaults()
 	}
 	flag.Parse()
@@ -56,38 +58,38 @@ var versionRe = regexp.MustCompile(`"productVersion":\s*"([^"]*)"`)
 
 func run(version, notesFile, macZip string, dryRun bool) error {
 	tag := "v" + version
-	token := os.Getenv("GITLAB_TOKEN")
+	token := os.Getenv("GITHUB_TOKEN")
 	if token == "" && !dryRun {
-		return errors.New("falta GITLAB_TOKEN (token personal de GitLab con permiso «api»)")
+		return errors.New("GITHUB_TOKEN is not set (a GitHub token with \"Contents: Read and write\" permission)")
 	}
 
 	// --- checks -----------------------------------------------------------
 	cfg, err := os.ReadFile("wails.json")
 	if err != nil {
-		return fmt.Errorf("ejecútalo desde la raíz del repositorio: %w", err)
+		return fmt.Errorf("run it from the repository root: %w", err)
 	}
 	m := versionRe.FindSubmatch(cfg)
 	if m == nil {
-		return errors.New("wails.json no tiene productVersion")
+		return errors.New("wails.json has no productVersion")
 	}
 	current := string(m[1])
 	if !update.Newer(version, current) {
-		return fmt.Errorf("%s no es mayor que la versión actual (%s)", version, current)
+		return fmt.Errorf("%s is not newer than the current version (%s)", version, current)
 	}
 	if b := out("git", "branch", "--show-current"); b != "main" {
-		return fmt.Errorf("hay que estar en main (estás en %q)", b)
+		return fmt.Errorf("you must be on main (you are on %q)", b)
 	}
 	if s := out("git", "status", "--porcelain"); s != "" {
-		return fmt.Errorf("hay cambios sin commitear:\n%s", s)
+		return fmt.Errorf("there are uncommitted changes:\n%s", s)
 	}
 	if err := sh("git", "fetch", "-q", "origin", "main", "--tags"); err != nil {
 		return err
 	}
 	if n := out("git", "rev-list", "--count", "HEAD..origin/main"); n != "0" {
-		return fmt.Errorf("main va %s commits por detrás de origin/main: haz pull primero", n)
+		return fmt.Errorf("main is %s commits behind origin/main: pull first", n)
 	}
 	if out("git", "tag", "-l", tag) != "" {
-		return fmt.Errorf("el tag %s ya existe", tag)
+		return fmt.Errorf("tag %s already exists", tag)
 	}
 	if macZip != "" {
 		if _, err := os.Stat(macZip); err != nil {
@@ -101,14 +103,14 @@ func run(version, notesFile, macZip string, dryRun bool) error {
 	}
 
 	// --- prepare: version commit, tag, builds -------------------------------
-	fmt.Printf("Preparando Hiedra %s (ahora %s)…\n", version, current)
+	fmt.Printf("Preparing Hiedra %s (currently %s)…\n", version, current)
 	cfg = versionRe.ReplaceAll(cfg, []byte(`"productVersion": "`+version+`"`))
 	if err := os.WriteFile("wails.json", cfg, 0o644); err != nil {
 		return err
 	}
 	prepared := false
 	undo := func() {
-		fmt.Println("Deshaciendo el commit y el tag de la versión…")
+		fmt.Println("Undoing the release commit and tag…")
 		if prepared {
 			sh("git", "tag", "-d", tag)
 			sh("git", "reset", "-q", "--keep", "HEAD~1")
@@ -140,72 +142,74 @@ func run(version, notesFile, macZip string, dryRun bool) error {
 		fmt.Printf("  %-28s %6.1f MB\n", f, float64(info.Size())/(1<<20))
 	}
 	if macZip == "" {
-		fmt.Println("  (sin macOS: los Mac verán el aviso con enlace a la página)")
+		fmt.Println("  (no macOS: Macs will see the notice with a link to the release page)")
 	}
-	fmt.Printf("\nNotas:\n%s\n\n", indent(notes))
-	fmt.Println("Se va a:")
-	fmt.Printf("  1. subir %d ficheros al registro de paquetes (hiedra/%s)\n", len(files), version)
+	fmt.Printf("\nNotes:\n%s\n\n", indent(notes))
+	fmt.Println("This will:")
+	fmt.Printf("  1. create release %s on GitHub as a draft and upload %d files to it\n", tag, len(files))
 	fmt.Printf("  2. git push origin main %s\n", tag)
-	fmt.Printf("  3. crear la release %s en GitLab\n", tag)
+	fmt.Printf("  3. publish the draft\n")
 	if dryRun {
-		fmt.Printf("\n-dry-run: no se publica nada. Los ficheros quedan en %s.\n", dir)
+		fmt.Printf("\n-dry-run: nothing is published. The files are left in %s.\n", dir)
 		undo()
 		return nil
 	}
-	fmt.Print("\n¿Publicar? [s/N] ")
+	fmt.Print("\nPublish? [y/N] ")
 	answer, _ := bufio.NewReader(os.Stdin).ReadString('\n')
-	if a := strings.ToLower(strings.TrimSpace(answer)); a != "s" && a != "si" && a != "sí" && a != "y" {
+	if a := strings.ToLower(strings.TrimSpace(answer)); a != "y" && a != "yes" {
 		undo()
-		return errors.New("cancelado")
+		return errors.New("cancelled")
 	}
 
 	// --- publish ------------------------------------------------------------
-	pkg := fmt.Sprintf("%s/packages/generic/hiedra/%s", update.API, version)
-	type link struct {
-		Name      string `json:"name"`
-		URL       string `json:"url"`
-		DirectURL string `json:"direct_asset_path"`
-		Type      string `json:"link_type"`
-	}
-	var links []link
-	for _, f := range files {
-		fmt.Println("Subiendo", f, "…")
-		b, err := os.ReadFile(filepath.Join(dir, f))
-		if err != nil {
-			return err
-		}
-		if _, err := api(token, http.MethodPut, pkg+"/"+f, b); err != nil {
-			undo()
-			return fmt.Errorf("subiendo %s (no se ha publicado nada aún): %w", f, err)
-		}
-		links = append(links, link{Name: f, URL: pkg + "/" + f, DirectURL: "/" + f, Type: "package"})
-	}
-	if err := sh("git", "push", "-q", "origin", "main", tag); err != nil {
-		return fmt.Errorf("los ficheros están subidos pero el push falló; repite `git push origin main %s` y crea la release a mano: %w", tag, err)
-	}
 	body, _ := json.Marshal(map[string]any{
-		"name":        "Hiedra " + version,
-		"tag_name":    tag,
-		"description": notes,
-		"assets":      map[string]any{"links": links},
+		"name":     "Hiedra " + version,
+		"tag_name": tag,
+		"body":     notes,
+		"draft":    true,
 	})
-	resp, err := api(token, http.MethodPost, update.API+"/releases", body)
+	resp, err := api(token, http.MethodPost, update.API+"/releases", "application/json", body)
 	if err != nil {
-		return fmt.Errorf("tag publicado, pero no se pudo crear la release: %w", err)
+		undo()
+		return fmt.Errorf("creating the release (nothing was published): %w", err)
 	}
 	var rel struct {
-		Links struct {
-			Self string `json:"self"`
-		} `json:"_links"`
+		ID  int64  `json:"id"`
+		URL string `json:"html_url"`
+	}
+	if err := json.Unmarshal(resp, &rel); err != nil || rel.ID == 0 {
+		undo()
+		return fmt.Errorf("unexpected response from GitHub when creating the release: %s", resp)
+	}
+	relAPI := fmt.Sprintf("%s/releases/%d", update.API, rel.ID)
+	uploads := fmt.Sprintf("https://uploads.github.com/repos/%s/releases/%d/assets", update.Repo, rel.ID)
+	for _, f := range files {
+		fmt.Println("Uploading", f, "…")
+		b, err := os.ReadFile(filepath.Join(dir, f))
+		if err == nil {
+			_, err = api(token, http.MethodPost, uploads+"?name="+url.QueryEscape(f), "application/octet-stream", b)
+		}
+		if err != nil {
+			api(token, http.MethodDelete, relAPI, "", nil)
+			undo()
+			return fmt.Errorf("uploading %s (nothing was published): %w", f, err)
+		}
+	}
+	if err := sh("git", "push", "-q", "origin", "main", tag); err != nil {
+		return fmt.Errorf("the release is a draft with the files, but the push failed; rerun `git push origin main %s` and publish the draft at %s: %w", tag, rel.URL, err)
+	}
+	resp, err = api(token, http.MethodPatch, relAPI, "application/json", []byte(`{"draft":false}`))
+	if err != nil {
+		return fmt.Errorf("tag pushed, but the release is still a draft; publish it at %s: %w", rel.URL, err)
 	}
 	json.Unmarshal(resp, &rel)
-	fmt.Printf("\nPublicada: %s\n", rel.Links.Self)
+	fmt.Printf("\nPublished: %s\n", rel.URL)
 	return nil
 }
 
 // build compiles the release binaries into dir and returns the file names
 // (SHA256SUMS last). Both builds run from the tagged commit with a clean
-// tree, so About shows the release commit without "cambios locales".
+// tree, so About shows the release commit without "local changes".
 func build(dir, macZip string) ([]string, error) {
 	os.RemoveAll(dir)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -221,7 +225,7 @@ func build(dir, macZip string) ([]string, error) {
 	}
 	var names []string
 	for _, s := range steps {
-		fmt.Println("Compilando", s.name, "…")
+		fmt.Println("Building", s.name, "…")
 		cmd := exec.Command("wails", s.args...)
 		var log bytes.Buffer
 		cmd.Stdout, cmd.Stderr = &log, &log
@@ -274,19 +278,21 @@ func releaseNotes(file string) (string, error) {
 		}
 	}
 	if len(lines) == 0 {
-		return "", errors.New("no hay commits nuevos desde la última versión")
+		return "", errors.New("no new commits since the last release")
 	}
 	return strings.Join(lines, "\n"), nil
 }
 
-func api(token, method, url string, body []byte) ([]byte, error) {
+func api(token, method, url, contentType string, body []byte) ([]byte, error) {
 	req, err := http.NewRequest(method, url, bytes.NewReader(body))
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("PRIVATE-TOKEN", token)
-	if method == http.MethodPost {
-		req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Accept", "application/vnd.github+json")
+	req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
+	if contentType != "" {
+		req.Header.Set("Content-Type", contentType)
 	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {

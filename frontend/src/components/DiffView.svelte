@@ -12,6 +12,7 @@
   import { prefs, setSplitDiff } from '../lib/prefs.svelte'
   import { highlight, langFor, type Tok } from '../lib/highlight'
   import Tokens from './Tokens.svelte'
+  import { t } from '../lib/i18n.svelte'
 
   let {
     text,
@@ -89,12 +90,12 @@
       } else if (o < 0 || l.kind === 'meta') {
         refs.push(null)
       } else {
-        const t = l.text.slice(1)
-        if (l.kind === 'del') refs.push([o, sides[o].push(t) - 1])
-        else if (l.kind === 'add') refs.push([n, sides[n].push(t) - 1])
+        const code = l.text.slice(1)
+        if (l.kind === 'del') refs.push([o, sides[o].push(code) - 1])
+        else if (l.kind === 'add') refs.push([n, sides[n].push(code) - 1])
         else {
-          sides[o].push(t)
-          refs.push([n, sides[n].push(t) - 1])
+          sides[o].push(code)
+          refs.push([n, sides[n].push(code) - 1])
         }
       }
     }
@@ -140,8 +141,8 @@
         if (l.kind === 'hunk') rows.push({ kind: 'hunk', text: l.text, hunk: l.hunk! })
         else if (l.kind === 'meta') rows.push({ kind: 'meta', text: l.text })
         else {
-          const t = l.text.slice(1)
-          rows.push({ kind: 'pair', left: { no: l.oldNo, text: t, kind: 'ctx', li }, right: { no: l.newNo, text: t, kind: 'ctx', li } })
+          const code = l.text.slice(1)
+          rows.push({ kind: 'pair', left: { no: l.oldNo, text: code, kind: 'ctx', li }, right: { no: l.newNo, text: code, kind: 'ctx', li } })
         }
       }
     }
@@ -152,13 +153,13 @@
 
 <div class="diff">
   {#if binary}
-    <p class="msg">Fichero binario.</p>
+    <p class="msg">{t('Binary file.')}</p>
   {:else if lines.length === 0}
-    <p class="msg">Sin cambios de contenido.</p>
+    <p class="msg">{t('No content changes.')}</p>
   {:else}
-    <div class="modes" role="group" aria-label="Modo del diff">
-      <button class:on={!prefs.splitDiff} onclick={() => setSplitDiff(false)}>Unificado</button>
-      <button class:on={prefs.splitDiff} onclick={() => setSplitDiff(true)}>Lado a lado</button>
+    <div class="modes" role="group" aria-label={t('Diff mode')}>
+      <button class:on={!prefs.splitDiff} onclick={() => setSplitDiff(false)}>{t('Unified')}</button>
+      <button class:on={prefs.splitDiff} onclick={() => setSplitDiff(true)}>{t('Side by side')}</button>
     </div>
     {#snippet hunkBar(text: string, hunk: number, span: number)}
       <tr class="hunk">
@@ -203,12 +204,12 @@
           {#if l.kind === 'hunk' && hunkActions.length}
             {@render hunkBar(l.text, l.hunk!, 3)}
           {:else}
-            {@const t = lineToks(i)}
+            {@const lt = lineToks(i)}
             <tr class={l.kind}>
               <td class="no">{l.oldNo ?? ''}</td>
               <td class="no">{l.newNo ?? ''}</td>
-              {#if t}
-                <td class="code hl"><span class="sign">{l.text[0]}</span><Tokens toks={t} /></td>
+              {#if lt}
+                <td class="code hl"><span class="sign">{l.text[0]}</span><Tokens toks={lt} /></td>
               {:else}
                 <td class="code">{l.text}</td>
               {/if}

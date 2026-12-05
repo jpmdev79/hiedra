@@ -2,10 +2,11 @@ package git
 
 import (
 	"context"
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
+
+	"hiedra/internal/i18n"
 )
 
 // emptyBlob is git's well-known empty blob id, always available, used as the
@@ -41,7 +42,7 @@ func (r *Repo) ConflictFor(ctx context.Context, path string) (*Conflict, error) 
 	}
 	stages := all[path]
 	if len(stages) == 0 {
-		return nil, fmt.Errorf("%s no tiene conflictos", path)
+		return nil, i18n.Errorf("%s has no conflicts", path)
 	}
 	c := &Conflict{Path: path, HasOurs: stages["2"] != "", HasTheirs: stages["3"] != ""}
 	if !c.HasOurs || !c.HasTheirs {
@@ -96,7 +97,7 @@ func (r *Repo) unmerged(ctx context.Context, paths ...string) (map[string]map[st
 func (r *Repo) ResolveSideCmds(ctx context.Context, side string, paths ...string) ([]Cmd, error) {
 	stage := map[string]string{"ours": "2", "theirs": "3"}[side]
 	if stage == "" {
-		return nil, fmt.Errorf("lado desconocido: %q", side)
+		return nil, i18n.Errorf("unknown side: %q", side)
 	}
 	stages, err := r.unmerged(ctx, paths...)
 	if err != nil {
@@ -173,7 +174,7 @@ func parseConflictMarkers(text string) []Segment {
 func (r *Repo) SaveResolution(path, content string) error {
 	full := filepath.Join(r.Root, filepath.FromSlash(path))
 	if rel, err := filepath.Rel(r.Root, full); err != nil || strings.HasPrefix(rel, "..") {
-		return fmt.Errorf("ruta fuera del repositorio: %s", path)
+		return i18n.Errorf("path outside the repository: %s", path)
 	}
 	info, err := os.Stat(full)
 	mode := os.FileMode(0o644)

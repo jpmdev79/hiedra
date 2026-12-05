@@ -1,16 +1,18 @@
 <script lang="ts">
+  import { t } from '../lib/i18n.svelte'
+
   // A draggable divider. It reports how far it was dragged from where the
   // drag started; the parent turns that into a pane size and clamps it.
   let {
     direction,
     onstart,
     ondrag,
-    title = 'Arrastra para redimensionar',
+    title,
   }: {
     direction: 'col' | 'row' // col: vertical bar resizing widths; row: horizontal bar resizing heights
     onstart: () => void
     ondrag: (delta: number) => void
-    title?: string
+    title?: string // default: "Drag to resize", translated
   } = $props()
 
   let origin = 0
@@ -34,7 +36,7 @@
   class:active
   role="separator"
   aria-orientation={direction === 'col' ? 'vertical' : 'horizontal'}
-  {title}
+  title={title ?? t('Drag to resize')}
   onpointerdown={down}
   onpointermove={move}
   onpointerup={() => (active = false)}

@@ -4,6 +4,7 @@
   import DiffView from './DiffView.svelte'
   import Icon from './Icon.svelte'
   import { openMenu } from '../lib/menu.svelte'
+  import { t, tn } from '../lib/i18n.svelte'
 
   let { hash, onselect, onhistory }: {
     hash: string
@@ -45,8 +46,9 @@
       .catch((e) => id === fileSeq && (diff = String(e)))
   }
 
+  // English labels, translated where shown.
   const statusLabel: Record<string, string> = {
-    A: 'Añadido', M: 'Modificado', D: 'Eliminado', R: 'Renombrado', C: 'Copiado', T: 'Cambio de tipo',
+    A: 'Added', M: 'Modified', D: 'Deleted', R: 'Renamed', C: 'Copied', T: 'Type changed',
   }
 </script>
 
@@ -58,7 +60,7 @@
       <h2>{detail.subject}</h2>
       {#if detail.body}<pre class="body">{detail.body}</pre>{/if}
       <dl>
-        <dt>Autor</dt>
+        <dt>{t('Author')}</dt>
         <dd>{detail.authorName} &lt;{detail.authorEmail}&gt; · {fullDate(detail.authorTime)}</dd>
         {#if detail.committerName !== detail.authorName || detail.commitTime !== detail.authorTime}
           <dt>Commit</dt>
@@ -67,10 +69,10 @@
         <dt>SHA</dt>
         <dd>
           <code>{detail.hash}</code>
-          <button class="link" onclick={() => navigator.clipboard.writeText(detail!.hash)} title="Copiar"><Icon name="copy" /></button>
+          <button class="link" onclick={() => navigator.clipboard.writeText(detail!.hash)} title={t('Copy')}><Icon name="copy" /></button>
         </dd>
         {#if detail.parents.length}
-          <dt>{detail.parents.length > 1 ? 'Padres' : 'Padre'}</dt>
+          <dt>{detail.parents.length > 1 ? t('Parents') : t('Parent')}</dt>
           <dd>
             {#each detail.parents as p}
               <button class="link mono" onclick={() => onselect(p)}>{shortHash(p)}</button>
@@ -79,20 +81,20 @@
         {/if}
       </dl>
       {#if detail.parents.length > 1}
-        <p class="note">Merge: los cambios se muestran respecto al primer padre.</p>
+        <p class="note">{t('Merge: changes are shown against the first parent.')}</p>
       {/if}
     </section>
 
     <section class="files">
-      <h3>{detail.files?.length ?? 0} {detail.files?.length === 1 ? 'fichero cambiado' : 'ficheros cambiados'}</h3>
+      <h3>{tn(detail.files?.length ?? 0, '{n} file changed', '{n} files changed')}</h3>
       <ul>
         {#each detail.files ?? [] as f}
           <li>
             <button
               class:active={file?.path === f.path}
               onclick={() => openFile(f)}
-              oncontextmenu={(e) => openMenu(e, [{ label: 'Ver historial del fichero', action: () => onhistory(f.path, hash) }])}
-              title={statusLabel[f.status] ?? f.status}
+              oncontextmenu={(e) => openMenu(e, [{ label: t('View file history'), action: () => onhistory(f.path, hash) }])}
+              title={statusLabel[f.status] ? t(statusLabel[f.status]) : f.status}
             >
               <span class="status s-{f.status}">{f.status}</span>
               <span class="path">
@@ -109,12 +111,12 @@
       {#if file}
         <div class="diff-title">
           <span>{file.path}</span>
-          <button class="link history" onclick={() => onhistory(file!.path, hash)} title="Ver todos los commits de este fichero">
-            <Icon name="history" /> Historial
+          <button class="link history" onclick={() => onhistory(file!.path, hash)} title={t('View all commits of this file')}>
+            <Icon name="history" /> {t('History')}
           </button>
         </div>
         {#if diff === null}
-          <p class="dim">Cargando…</p>
+          <p class="dim">{t('Loading…')}</p>
         {:else}
           <DiffView text={diff} />
         {/if}

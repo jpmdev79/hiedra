@@ -8,6 +8,7 @@
   import Icon from './Icon.svelte'
   import { stashChanges } from '../lib/actions'
   import { openMenu } from '../lib/menu.svelte'
+  import { t, tn } from '../lib/i18n.svelte'
 
   let { status, hasHead, onresolve, onhistory }: {
     status: Status
@@ -20,19 +21,19 @@
   const deletedBy = (c: Change, side: 'ours' | 'theirs') =>
     c.conflict === 'DD' || c.conflict === (side === 'ours' ? 'DU' : 'UD')
   const conflictNote: Record<string, string> = {
-    UD: 'borrado en la suya',
-    DU: 'borrado en la nuestra',
-    DD: 'borrado en ambas',
+    UD: 'deleted in theirs',
+    DU: 'deleted in ours',
+    DD: 'deleted in both',
   }
 
   // New files have no history yet; a staged rename has it under the old name.
   const historyMenu = (e: MouseEvent, c: Change) => {
     const isNew = c.status === '?' || c.status === 'A'
     openMenu(e, [{
-      label: 'Ver historial del fichero',
+      label: t('Show file history'),
       action: () => onhistory(c.oldPath || c.path),
       disabled: isNew || !hasHead,
-      hint: isNew ? 'sin commits' : undefined,
+      hint: isNew ? t('no commits') : undefined,
     }])
   }
 
@@ -90,12 +91,14 @@
   async function discardFile(c: Change) {
     await run(async () => {
       const commands = await api.discardPlan([c.path])
-      const what = c.status === '?' ? 'Se borrará el fichero sin seguimiento' : 'Se perderán los cambios sin stage de'
+      const message = c.status === '?'
+        ? t('The untracked file {path} will be deleted. This cannot be undone.', { path: c.path })
+        : t('The unstaged changes to {path} will be lost. This cannot be undone.', { path: c.path })
       const ok = await confirm({
-        title: 'Descartar cambios',
-        message: `${what} ${c.path}. No se puede deshacer.`,
+        title: t('Discard changes'),
+        message,
         commands,
-        action: 'Descartar',
+        action: t('Discard'),
       })
       if (ok) await api.discard([c.path])
     })
@@ -108,10 +111,10 @@
       if (op === 'discard') {
         const cmd = await api.hunkPlan(d, i, op)
         const ok = await confirm({
-          title: 'Descartar trozo',
-          message: 'Se eliminará este trozo del fichero en el working tree. No se puede deshacer.',
+          title: t('Discard hunk'),
+          message: t('This hunk will be removed from the file in the working tree. This cannot be undone.'),
           commands: [cmd],
-          action: 'Descartar',
+          action: t('Discard'),
         })
         if (!ok) return
       }
@@ -121,10 +124,10 @@
 
   const hunkActions = $derived<HunkAction[]>(
     selected?.staged
-      ? [{ op: 'unstage', label: 'Unstage trozo' }]
+      ? [{ op: 'unstage', label: t('Unstage hunk') }]
       : [
-          { op: 'stage', label: 'Stage trozo' },
-          { op: 'discard', label: 'Descartar', danger: true },
+          { op: 'stage', label: t('Stage hunk') },
+          { op: 'discard', label: t('Discard'), danger: true },
         ],
   )
 
@@ -157,10 +160,10 @@
   )
   const commitLabel = $derived(
     draft.amend
-      ? 'Amend del último commit'
+      ? t('Amend last commit')
       : stageAllFirst
-        ? `Stage de todo y commit (${status.unstaged.length})`
-        : `Commit de ${status.staged.length} fichero${status.staged.length === 1 ? '' : 's'}`,
+        ? t('Stage all and commit ({n})', { n: status.unstaged.length })
+        : tn(status.staged.length, 'Commit {n} file', 'Commit {n} files'),
   )
 
   async function doCommit() {
@@ -189,37 +192,37 @@
   {#if error}
     <div class="error">
       <span>{error}</span>
-      <button onclick={() => (error = '')} title="Cerrar"><Icon name="x" /></button>
+      <button onclick={() => (error = '')} title={t('Close')}><Icon name="x" /></button>
     </div>
   {/if}
 
   <div class="lists">
     {#if status.conflicted.length}
       <section>
-        <header><h3 class="conflict">Conflictos ({status.conflicted.length})</h3></header>
+        <header><h3 class="conflict">{t('Conflicts ({n})', { n: status.conflicted.length })}</h3></header>
         <ul>
           {#each status.conflicted as c (c.path)}
             <li class="conflicted">
-              <button class="file" onclick={() => onresolve(c.path)} oncontextmenu={(e) => historyMenu(e, c)} title="Abrir el editor de conflictos">
+              <button class="file" onclick={() => onresolve(c.path)} oncontextmenu={(e) => historyMenu(e, c)} title={t('Open the conflict editor')}>
                 <span class="status s-U">U</span>
                 <span class="path">{c.path}</span>
-                {#if c.conflict && conflictNote[c.conflict]}<span class="why">{conflictNote[c.conflict]}</span>{/if}
+                {#if c.conflict && conflictNote[c.conflict]}<span class="why">{t(conflictNote[c.conflict])}</span>{/if}
               </button>
               <span class="actions always">
-                <button class="small accent" disabled={busy} onclick={() => onresolve(c.path)}>Resolver…</button>
+                <button class="small accent" disabled={busy} onclick={() => onresolve(c.path)}>{t('Resolve…')}</button>
                 <button
                   class="small"
                   disabled={busy}
-                  title={deletedBy(c, 'ours') ? 'git rm: nuestra rama lo borró' : 'git checkout --ours'}
+                  title={deletedBy(c, 'ours') ? t('git rm: our branch deleted it') : 'git checkout --ours'}
                   onclick={() => run(() => api.resolveWith('ours', [c.path]))}
-                >{deletedBy(c, 'ours') ? 'Borrar' : 'Nuestro'}</button>
+                >{deletedBy(c, 'ours') ? t('Delete') : t('Ours')}</button>
                 <button
                   class="small"
                   disabled={busy}
-                  title={deletedBy(c, 'theirs') ? 'git rm: su rama lo borró' : 'git checkout --theirs'}
+                  title={deletedBy(c, 'theirs') ? t('git rm: their branch deleted it') : 'git checkout --theirs'}
                   onclick={() => run(() => api.resolveWith('theirs', [c.path]))}
-                >{deletedBy(c, 'theirs') ? 'Borrar' : 'Suyo'}</button>
-                <button class="small" disabled={busy} title="Ya lo he resuelto en mi editor (git add)" onclick={() => run(() => api.markResolved([c.path]))}><Icon name="check" /></button>
+                >{deletedBy(c, 'theirs') ? t('Delete') : t('Theirs')}</button>
+                <button class="small" disabled={busy} title={t('I already resolved it in my editor (git add)')} onclick={() => run(() => api.markResolved([c.path]))}><Icon name="check" /></button>
               </span>
             </li>
           {/each}
@@ -229,9 +232,9 @@
 
     <section>
       <header>
-        <h3>Sin stage ({status.unstaged.length})</h3>
+        <h3>{t('Unstaged ({n})', { n: status.unstaged.length })}</h3>
         {#if status.unstaged.length}
-          <button class="small" disabled={busy} onclick={() => run(api.stageAll)}>Stage de todo</button>
+          <button class="small" disabled={busy} onclick={() => run(api.stageAll)}>{t('Stage all')}</button>
         {/if}
       </header>
       <ul>
@@ -242,23 +245,23 @@
               <span class="path" title={c.path}>{c.path}</span>
             </button>
             <span class="actions">
-              <button class="icon" disabled={busy} title="Descartar cambios" onclick={() => discardFile(c)}>
+              <button class="icon" disabled={busy} title={t('Discard changes')} onclick={() => discardFile(c)}>
                 <Icon name="trash" />
               </button>
-              <button class="small" disabled={busy} onclick={() => run(() => api.stage([c.path]))}>Stage</button>
+              <button class="small" disabled={busy} onclick={() => run(() => api.stage([c.path]))}>{t('Stage')}</button>
             </span>
           </li>
         {:else}
-          <li class="none">Nada pendiente</li>
+          <li class="none">{t('Nothing pending')}</li>
         {/each}
       </ul>
     </section>
 
     <section>
       <header>
-        <h3>En stage ({status.staged.length})</h3>
+        <h3>{t('Staged ({n})', { n: status.staged.length })}</h3>
         {#if status.staged.length}
-          <button class="small" disabled={busy} onclick={() => run(api.unstageAll)}>Unstage de todo</button>
+          <button class="small" disabled={busy} onclick={() => run(api.unstageAll)}>{t('Unstage all')}</button>
         {/if}
       </header>
       <ul>
@@ -271,11 +274,11 @@
               </span>
             </button>
             <span class="actions">
-              <button class="small" disabled={busy} onclick={() => run(() => api.unstage([c.path]))}>Unstage</button>
+              <button class="small" disabled={busy} onclick={() => run(() => api.unstage([c.path]))}>{t('Unstage')}</button>
             </span>
           </li>
         {:else}
-          <li class="none">Nada en stage</li>
+          <li class="none">{t('Nothing staged')}</li>
         {/each}
       </ul>
     </section>
@@ -284,15 +287,15 @@
   <div class="diff">
     {#if selected}
       <div class="diff-title">
-        <span class="tag">{selected.staged ? 'stage' : 'working tree'}</span>{selected.change.path}
+        <span class="tag">{selected.staged ? t('stage') : t('working tree')}</span>{selected.change.path}
       </div>
       {#if diff === null}
-        <p class="dim">Cargando…</p>
+        <p class="dim">{t('Loading…')}</p>
       {:else}
         <DiffView text={diff} {hunkActions} {onhunk} />
       {/if}
     {:else if total === 0}
-      <p class="dim">No hay cambios sin commitear.</p>
+      <p class="dim">{t('No uncommitted changes.')}</p>
     {/if}
   </div>
 
@@ -300,27 +303,27 @@
     <div class="summary-row">
       <input
         class="summary"
-        placeholder="Resumen del commit"
+        placeholder={t('Commit summary')}
         bind:value={draft.summary}
         onkeydown={commitKeys}
         maxlength="200"
       />
       <span class="count" class:warn={draft.summary.length > 72}>{draft.summary.length}</span>
     </div>
-    <textarea placeholder="Descripción (opcional)" rows="3" bind:value={draft.body} onkeydown={commitKeys}></textarea>
+    <textarea placeholder={t('Description (optional)')} rows="3" bind:value={draft.body} onkeydown={commitKeys}></textarea>
     <div class="commit-row">
-      <label title={hasHead ? '' : 'No hay commits todavía'}>
+      <label title={hasHead ? '' : t('No commits yet')}>
         <input type="checkbox" bind:checked={draft.amend} onchange={toggleAmend} disabled={!hasHead} />
-        Amend
+        {t('Amend')}
       </label>
       <button
         type="button"
         class="secondary"
         disabled={busy || total === 0}
         onclick={() => stashChanges(status.unstaged.some((c) => c.status === '?'))}
-        title="Guardar los cambios en un stash y limpiar el working tree"
+        title={t('Save the changes in a stash and clean the working tree')}
       >
-        <Icon name="stash" /> Stash
+        <Icon name="stash" /> {t('Stash')}
       </button>
       <span class="hint">Ctrl+Enter</span>
       <button type="submit" class="primary" disabled={!canCommit}>{commitLabel}</button>

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { recents, openRepo, pickAndOpen, forgetRecent, type Recent } from '../lib/tabs.svelte'
   import { relativeDate } from '../lib/format'
+  import { t } from '../lib/i18n.svelte'
   import Icon from './Icon.svelte'
   import Logo from './Logo.svelte'
 
@@ -19,11 +20,11 @@
   <div class="card">
     <div class="logo"><Logo size={64} /></div>
     <h1>Hiedra</h1>
-    <p>Abre un repositorio git para ver su historial.</p>
-    <button class="primary" onclick={pickAndOpen}>Abrir carpeta…</button>
+    <p>{t('Open a git repository to see its history.')}</p>
+    <button class="primary" onclick={pickAndOpen}>{t('Open folder…')}</button>
 
     {#if list.length}
-      <h2>Recientes</h2>
+      <h2>{t('Recent')}</h2>
       <ul>
         {#each list as r (r.path)}
           <li>
@@ -32,7 +33,7 @@
               <span class="path">{r.path}</span>
               <span class="when">{relativeDate(r.opened)}</span>
             </button>
-            <button class="forget" title="Quitar de recientes" onclick={() => forget(r)}><Icon name="x" /></button>
+            <button class="forget" title={t('Remove from recent')} onclick={() => forget(r)}><Icon name="x" /></button>
           </li>
         {/each}
       </ul>

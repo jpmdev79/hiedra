@@ -1,15 +1,5 @@
 // View preferences remembered per machine (browser storage may be missing).
 
-// Move keys saved under the app's old name (kraken.*) to hiedra.*.
-try {
-  for (const k of Object.keys(localStorage)) {
-    if (!k.startsWith('kraken.')) continue
-    const nk = 'hiedra.' + k.slice('kraken.'.length)
-    if (localStorage.getItem(nk) === null) localStorage.setItem(nk, localStorage.getItem(k)!)
-    localStorage.removeItem(k)
-  }
-} catch {}
-
 function load(key: string, fallback: boolean): boolean {
   try {
     const v = localStorage.getItem(`hiedra.${key}`)

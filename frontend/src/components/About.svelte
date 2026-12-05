@@ -2,6 +2,7 @@
   import { About } from '../../wailsjs/go/main/App'
   import { BrowserOpenURL } from '../../wailsjs/runtime/runtime'
   import { fullDate } from '../lib/format'
+  import { t } from '../lib/i18n.svelte'
   import Logo from './Logo.svelte'
   import { updates, checkUpdate } from '../lib/update.svelte'
 
@@ -26,7 +27,7 @@
   const build = $derived.by(() => {
     if (!info) return ''
     const parts = []
-    if (info.commit) parts.push(`commit ${info.commit}${info.dirty ? ' (con cambios locales)' : ''}`)
+    if (info.commit) parts.push(info.dirty ? t('commit {hash} (with local changes)', { hash: info.commit }) : `commit ${info.commit}`)
     if (info.date) parts.push(fullDate(Date.parse(info.date) / 1000))
     parts.push(info.platform)
     return parts.join(' · ')
@@ -48,25 +49,25 @@
     <div class="logo"><Logo size={128} /></div>
     <h1 id="about-title">Hiedra</h1>
     {#if info}
-      <p class="version">Versión {info.version || 'de desarrollo'}</p>
+      <p class="version">{info.version ? t('Version {version}', { version: info.version }) : t('Development version')}</p>
       <p class="build code">{build}</p>
     {/if}
     {#if info}
-      <button class="link" onclick={() => BrowserOpenURL(info!.repo)} title="Abrir en el navegador">{info.repo}</button>
+      <button class="link" onclick={() => BrowserOpenURL(info!.repo)} title={t('Open in browser')}>{info.repo}</button>
     {/if}
     <div class="updates">
       {#if updates.checking}
-        <span class="dim">Buscando actualizaciones…</span>
+        <span class="dim">{t('Checking for updates…')}</span>
       {:else if updates.error}
         <span class="err">{updates.error}</span>
       {:else if updates.info?.available}
-        <button class="pill" onclick={() => ((updates.open = true), onclose())}>Hiedra {updates.info.latest} disponible</button>
+        <button class="pill" onclick={() => ((updates.open = true), onclose())}>{t('Hiedra {version} available', { version: updates.info.latest })}</button>
       {:else if updates.info}
-        <span class="dim">Tienes la última versión.</span>
+        <span class="dim">{t('You have the latest version.')}</span>
       {/if}
-      <button class="small" disabled={updates.checking} onclick={() => checkUpdate(true)}>Buscar actualizaciones</button>
+      <button class="small" disabled={updates.checking} onclick={() => checkUpdate(true)}>{t('Check for updates')}</button>
     </div>
-    <button class="close" bind:this={closeBtn} onclick={onclose}>Cerrar</button>
+    <button class="close" bind:this={closeBtn} onclick={onclose}>{t('Close')}</button>
   </div>
 </div>
 

@@ -1,14 +1,15 @@
 <script lang="ts">
   import { toasts, dismiss } from '../lib/notify.svelte'
   import Icon from './Icon.svelte'
+  import { t } from '../lib/i18n.svelte'
 </script>
 
 <div class="toasts">
-  {#each toasts.list as t (t.id)}
-    <div class="toast {t.kind}" role={t.kind === 'error' ? 'alert' : 'status'}>
-      <Icon name={t.kind === 'error' ? 'alert' : 'check'} size={14} />
-      <span class="text">{t.text}</span>
-      <button onclick={() => dismiss(t.id)} title="Cerrar"><Icon name="x" /></button>
+  {#each toasts.list as toast (toast.id)}
+    <div class="toast {toast.kind}" role={toast.kind === 'error' ? 'alert' : 'status'}>
+      <Icon name={toast.kind === 'error' ? 'alert' : 'check'} size={14} />
+      <span class="text">{toast.text}</span>
+      <button onclick={() => dismiss(toast.id)} title={t('Close')}><Icon name="x" /></button>
     </div>
   {/each}
 </div>

@@ -2,8 +2,9 @@ package git
 
 import (
 	"context"
-	"fmt"
 	"strings"
+
+	"hiedra/internal/i18n"
 )
 
 // ConfigEntry is one key=value line of git's configuration.
@@ -53,10 +54,10 @@ type ConfigChange struct {
 func ConfigCmd(c ConfigChange) (Cmd, error) {
 	scope := func() (string, error) {
 		if c.Scope != "global" && c.Scope != "local" {
-			return "", fmt.Errorf("ámbito de configuración no válido: %q", c.Scope)
+			return "", i18n.Errorf("invalid config scope: %q", c.Scope)
 		}
 		if strings.TrimSpace(c.Key) == "" {
-			return "", fmt.Errorf("falta el nombre de la clave")
+			return "", i18n.Error("the key name is missing")
 		}
 		return "--" + c.Scope, nil
 	}
@@ -76,7 +77,7 @@ func ConfigCmd(c ConfigChange) (Cmd, error) {
 	case "remote-url":
 		return Cmd{Args: []string{"remote", "set-url", c.Name, c.URL}}, nil
 	}
-	return Cmd{}, fmt.Errorf("operación de configuración desconocida %q", c.Op)
+	return Cmd{}, i18n.Errorf("unknown config operation %q", c.Op)
 }
 
 // ConfigCmds builds the commands for a batch of changes, failing on the

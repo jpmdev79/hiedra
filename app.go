@@ -6,7 +6,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"log"
 	"os"
 	"path/filepath"
@@ -17,6 +16,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
 	"hiedra/internal/git"
+	"hiedra/internal/i18n"
 	"hiedra/internal/update"
 )
 
@@ -72,6 +72,10 @@ func NewApp(initial, startupErr string) *App {
 // path), to show in the window; "" when everything is fine.
 func (a *App) StartupError() string { return a.startupErr }
 
+// SetLanguage sets the language of the messages the backend sends to the
+// UI (a locale such as "es"; unsupported ones fall back to English).
+func (a *App) SetLanguage(lang string) { i18n.Set(lang) }
+
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
 	if exe, err := os.Executable(); err == nil {
@@ -114,7 +118,7 @@ func (a *App) session(id string) (*Session, error) {
 	if s, ok := a.sessions[id]; ok {
 		return s, nil
 	}
-	return nil, fmt.Errorf("el repositorio %s no está abierto", id)
+	return nil, i18n.Errorf("repository %s is not open", id)
 }
 
 // open starts a session for the repository containing path, or returns the
@@ -230,7 +234,7 @@ func (a *App) ForgetRecent(path string) {
 func (a *App) PickFolder() (string, error) {
 	home, _ := os.UserHomeDir()
 	return runtime.OpenDirectoryDialog(a.ctx, runtime.OpenDialogOptions{
-		Title:            "Abrir repositorio",
+		Title:            i18n.T("Open repository"),
 		DefaultDirectory: home,
 	})
 }
@@ -252,28 +256,12 @@ func statePath() (string, error) {
 	return filepath.Join(dir, "hiedra", "state.json"), nil
 }
 
-// legacyStatePath is where the app kept its state when it was called Kraken.
-func legacyStatePath() (string, error) {
-	dir, err := os.UserConfigDir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(dir, "kraken", "state.json"), nil
-}
-
 func (a *App) loadState() {
 	p, err := statePath()
 	if err != nil {
 		return
 	}
 	b, err := os.ReadFile(p)
-	if errors.Is(err, os.ErrNotExist) {
-		// First run under the new name: pick up the old state; the next save
-		// writes it to the new path.
-		if old, lerr := legacyStatePath(); lerr == nil {
-			b, err = os.ReadFile(old)
-		}
-	}
 	if errors.Is(err, os.ErrNotExist) {
 		return
 	}

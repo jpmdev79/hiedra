@@ -19,6 +19,7 @@
   import { prefs, setSize } from '../lib/prefs.svelte'
   import Splitter from './Splitter.svelte'
   import Settings from './Settings.svelte'
+  import { t, tn, parts } from '../lib/i18n.svelte'
 
   // Mounted once per active tab; id is the tab (repository root).
   let { id }: { id: string } = $props()
@@ -113,7 +114,7 @@
 
   function showInGraph(hash: string) {
     if (!history?.commits?.some((c) => c.hash === hash)) {
-      notify('info', 'Ese commit no aparece en el grafo (¿ramas remotas ocultas?).')
+      notify('info', t('That commit is not in the graph (are remote branches hidden?).'))
       return
     }
     selected = hash
@@ -146,7 +147,7 @@
   const hasRemotes = $derived(!!history?.remotes?.length)
 
   const branchLabel = $derived(
-    history ? history.head.branch || (history.head.hash ? `HEAD separado en ${history.head.hash.slice(0, 7)}` : '') : '',
+    history ? history.head.branch || (history.head.hash ? t('detached HEAD at {hash}', { hash: history.head.hash.slice(0, 7) }) : '') : '',
   )
 </script>
 
@@ -155,28 +156,34 @@
     {#if history}
       <span class="repo" title={history.root}>{history.name}</span>
       {#if branchLabel}<span class="branch"><Icon name="branch" />{branchLabel}</span>{/if}
-      <div class="views" role="tablist" aria-label="Vista">
+      <div class="views" role="tablist" aria-label={t('View')}>
         <button role="tab" aria-selected={view === 'graph'} class:on={view === 'graph'} onclick={() => (view = 'graph')}>
-          <Icon name="branch" /> Grafo
+          <Icon name="branch" /> {t('Graph')}
         </button>
         <button role="tab" aria-selected={view === 'files'} class:on={view === 'files'} onclick={() => (view = 'files')}>
-          <Icon name="history" /> Historial de ficheros
+          <Icon name="history" /> {t('File history')}
         </button>
       </div>
-      {#if view === 'graph'}<span class="count">{history.commits?.length ?? 0} commits</span>{/if}
+      {#if view === 'graph'}<span class="count">{tn(history.commits?.length ?? 0, '{n} commit', '{n} commits')}</span>{/if}
     {/if}
     {#if history}
       <div class="remote-tools">
-        <span class="fetched" title="Los contadores ↑↓ reflejan el estado del remoto en el último fetch">
-          {history.lastFetch ? `fetch ${relativeDate(history.lastFetch)}` : hasRemotes ? 'sin fetch aún' : 'sin remotos'}
+        <span class="fetched" title={t('The ↑↓ counters reflect the remote as of the last fetch')}>
+          {history.lastFetch
+            ? t('fetched {when}', { when: relativeDate(history.lastFetch) })
+            : hasRemotes
+              ? t('not fetched yet')
+              : t('no remotes')}
         </span>
-        <button disabled={!!remote.busy || !hasRemotes} onclick={fetchAll} title="Descargar novedades de los remotos">
+        <button disabled={!!remote.busy || !hasRemotes} onclick={fetchAll} title={t('Download updates from the remotes')}>
           {#if remote.busy === 'fetch'}<span class="spin"></span>{:else}<Icon name="fetch" />{/if} Fetch
         </button>
         <button
           disabled={!!remote.busy || !cur?.upstream}
           onclick={() => pull(history!)}
-          title={cur?.upstream ? `Traer e integrar ${cur.upstream}` : 'La rama actual no tiene rama remota'}
+          title={cur?.upstream
+            ? t('Fetch and integrate {upstream}', { upstream: cur.upstream })
+            : t('The current branch has no remote branch')}
         >
           {#if remote.busy === 'pull'}<span class="spin"></span>{:else}<Icon name="down" />{/if} Pull
           {#if cur?.behind}<span class="count-badge">{cur.behind}</span>{/if}
@@ -184,16 +191,16 @@
         <button
           disabled={!!remote.busy || !cur || !hasRemotes}
           onclick={() => push(history!)}
-          title={cur?.upstream ? `Subir a ${cur.upstream}` : 'Publicar la rama en un remoto'}
+          title={cur?.upstream ? t('Push to {upstream}', { upstream: cur.upstream }) : t('Publish the branch to a remote')}
         >
           {#if remote.busy === 'push'}<span class="spin"></span>{:else}<Icon name="up" />{/if}
-          {cur && !cur.upstream ? 'Publicar' : 'Push'}
+          {cur && !cur.upstream ? t('Publish') : 'Push'}
           {#if cur?.ahead}<span class="count-badge">{cur.ahead}</span>{/if}
         </button>
       </div>
     {/if}
-    <button class="refresh" onclick={() => (settingsOpen = true)} title="Configuración de git"><Icon name="gear" /></button>
-    <button class="refresh" onclick={refresh} title="Refrescar"><Icon name="refresh" /></button>
+    <button class="refresh" onclick={() => (settingsOpen = true)} title={t('Git settings')}><Icon name="gear" /></button>
+    <button class="refresh" onclick={refresh} title={t('Refresh')}><Icon name="refresh" /></button>
   </header>
 
   {#if history?.op.kind}
@@ -201,21 +208,20 @@
     <div class="op-banner" class:clean={conflictCount === 0}>
       <Icon name="alert" size={14} />
       <span>
-        <b>{opNames[op.kind]} en curso</b>
-        {#if op.kind === 'rebase'}
-          de <code>{op.theirs}</code> sobre <code>{op.ours}</code>{#if op.total} · paso {op.step} de {op.total}{/if}
-        {:else}
-          de <code>{op.theirs}</code> en <code>{op.ours}</code>
-        {/if}
+        <b>{t('{op} in progress:', { op: opNames[op.kind] })}</b>
+        {#each parts(op.kind === 'rebase' ? t('{theirs} onto {ours}') : t('{theirs} into {ours}'), { theirs: op.theirs, ours: op.ours }) as p}{#if p.key}<code
+              >{p.text}</code
+            >{:else}{p.text}{/if}{/each}{#if op.kind === 'rebase' && op.total}
+          · {t('step {step} of {total}', { step: op.step, total: op.total })}{/if}
         ·
         {conflictCount
-          ? `${conflictCount} fichero${conflictCount === 1 ? '' : 's'} con conflictos`
-          : 'conflictos resueltos, puedes continuar'}
+          ? tn(conflictCount, '{n} file with conflicts', '{n} files with conflicts')
+          : t('conflicts resolved, you can continue')}
       </span>
       <span class="spacer"></span>
-      <button onclick={() => ((selected = WIP), (view = 'graph'))}>Ver cambios</button>
-      <button onclick={() => act.abortOp(op.kind)}>Abortar</button>
-      <button class="primary" disabled={conflictCount > 0} onclick={act.continueOp}>Continuar</button>
+      <button onclick={() => ((selected = WIP), (view = 'graph'))}>{t('View changes')}</button>
+      <button onclick={() => act.abortOp(op.kind)}>{t('Abort')}</button>
+      <button class="primary" disabled={conflictCount > 0} onclick={act.continueOp}>{t('Continue')}</button>
     </div>
   {/if}
 
@@ -253,7 +259,7 @@
       {/if}
     </div>
   {:else}
-    <p class="loading">Cargando historial…</p>
+    <p class="loading">{t('Loading history…')}</p>
   {/if}
   <Console />
 </div>

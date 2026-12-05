@@ -4,17 +4,19 @@
   import { confirm } from '../lib/confirm.svelte'
   import { notify, run } from '../lib/notify.svelte'
   import Icon from './Icon.svelte'
+  import { t, tn } from '../lib/i18n.svelte'
 
   let { onclose }: { onclose: () => void } = $props()
 
   type Scope = 'global' | 'local'
   const scopes: Scope[] = ['global', 'local']
+  // English labels; translated with t() where shown.
   const scopeLabel: Record<string, string> = {
-    system: 'Sistema',
+    system: 'System',
     global: 'Global',
-    local: 'Este repo',
+    local: 'This repo',
     worktree: 'Worktree',
-    command: 'Comando',
+    command: 'Command',
   }
 
   let entries = $state<ConfigEntry[]>([])
@@ -115,15 +117,19 @@
       return notify('error', String(e))
     }
     const ok = await confirm({
-      title: 'Guardar configuración',
-      message: `Se aplicarán ${plan.length} cambio${plan.length === 1 ? '' : 's'}. Los globales afectan a todos tus repositorios; ninguno se conecta con un servidor.`,
-      action: 'Guardar',
+      title: t('Save configuration'),
+      message: tn(
+        plan.length,
+        '{n} change will be applied. Global ones affect all your repositories; none connects to a server.',
+        '{n} changes will be applied. Global ones affect all your repositories; none connects to a server.',
+      ),
+      action: t('Save'),
       danger: plan.some((c) => c.op === 'remote-remove'),
       commands,
     })
     if (!ok) return
     if (await run(() => api.applyConfig(plan))) {
-      notify('info', 'Configuración guardada.')
+      notify('info', t('Configuration saved.'))
       await load()
     } else {
       await load() // some commands may have run before the failure
@@ -133,9 +139,13 @@
   async function close() {
     if (changes.length) {
       const ok = await confirm({
-        title: 'Descartar cambios',
-        message: `Hay ${changes.length} cambio${changes.length === 1 ? '' : 's'} sin guardar. ¿Cerrar sin guardarlos?`,
-        action: 'Descartar',
+        title: t('Discard changes'),
+        message: tn(
+          changes.length,
+          'There is {n} unsaved change. Close without saving it?',
+          'There are {n} unsaved changes. Close without saving them?',
+        ),
+        action: t('Discard'),
         commands: [],
       })
       if (!ok) return
@@ -145,9 +155,12 @@
 
   // --- field definitions --------------------------------------------------
 
+  // Labels, help and hints are English and translated with t() where shown
+  // (raw: the label is a literal value, not text).
   interface Preset {
     value: string
     label: string
+    raw?: boolean
     hint?: string
   }
   interface Field {
@@ -162,52 +175,52 @@
   const identity: Field[] = [
     {
       key: 'user.name',
-      label: 'Nombre',
-      help: 'Nombre que aparece como autor de tus commits. No tiene por qué coincidir con tu usuario de GitHub o GitLab.',
-      placeholder: 'Ana García',
+      label: 'Name',
+      help: 'Name shown as the author of your commits. It does not have to match your GitHub or GitLab username.',
+      placeholder: 'Jane Doe',
     },
     {
       key: 'user.email',
       label: 'Email',
-      help: 'Email de autor de tus commits. Los servidores lo usan para asociarlos a tu cuenta, así que usa uno registrado allí (o el email privado «noreply» que te ofrezcan).',
-      placeholder: 'ana@ejemplo.com',
-      validate: (v) => (v === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? null : 'No parece un email válido'),
+      help: 'Author email of your commits. Servers use it to link them to your account, so use one registered there (or the private "noreply" email they offer).',
+      placeholder: 'jane@example.com',
+      validate: (v) => (v === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? null : t('This does not look like a valid email')),
     },
   ]
 
   const tools: Field[] = [
     {
       key: 'credential.helper',
-      label: 'Gestor de credenciales',
-      help: 'Programa al que git pide usuario y contraseña/token para remotos HTTPS. Hiedra no puede preguntarlos, así que sin gestor fallarán los fetch/push por HTTPS. Para SSH no hace falta.',
+      label: 'Credential helper',
+      help: 'Program git asks for the username and password/token for HTTPS remotes. Hiedra cannot prompt for them, so without a helper HTTPS fetch/push will fail. Not needed for SSH.',
       presets: [
         {
           value: '/mnt/c/Program\\ Files/Git/mingw64/bin/git-credential-manager.exe',
-          label: 'Git Credential Manager de Windows',
-          hint: 'Recomendado en WSL si tienes Git for Windows: usa el almacén seguro de Windows y abre el login del navegador.',
+          label: 'Windows Git Credential Manager',
+          hint: 'Recommended in WSL if you have Git for Windows: uses the secure Windows store and opens the browser login.',
         },
-        { value: 'cache --timeout=3600', label: 'Caché en memoria (1 hora)', hint: 'Seguro, pero tendrás que volver a escribir el token cada hora.' },
-        { value: 'store', label: 'Fichero ~/.git-credentials', hint: 'Cómodo pero guarda el token en texto plano en disco.' },
+        { value: 'cache --timeout=3600', label: 'In-memory cache (1 hour)', hint: 'Secure, but you will have to type the token again every hour.' },
+        { value: 'store', label: 'File ~/.git-credentials', hint: 'Convenient, but stores the token in plain text on disk.' },
       ],
     },
     {
       key: 'core.editor',
       label: 'Editor',
-      help: 'Editor que abre git cuando necesita que escribas texto desde la terminal (mensajes de commit sin -m, rebase interactivo). Hiedra no lo usa.',
+      help: 'Editor git opens when it needs you to write text from the terminal (commit messages without -m, interactive rebase). Hiedra does not use it.',
       presets: [
-        { value: 'code --wait', label: 'VS Code', hint: '--wait hace que git espere a que cierres la pestaña.' },
-        { value: 'nano', label: 'nano' },
-        { value: 'vim', label: 'vim' },
+        { value: 'code --wait', label: 'VS Code', raw: true, hint: '--wait makes git wait until you close the tab.' },
+        { value: 'nano', label: 'nano', raw: true },
+        { value: 'vim', label: 'vim', raw: true },
       ],
     },
     {
       key: 'core.autocrlf',
-      label: 'Finales de línea',
-      help: 'Cómo convierte git los saltos de línea entre Windows (CRLF) y Linux (LF). Trabajando dentro de WSL lo habitual es «input» o «false».',
+      label: 'Line endings',
+      help: 'How git converts line breaks between Windows (CRLF) and Linux (LF). When working inside WSL the usual choice is "input" or "false".',
       presets: [
-        { value: 'input', label: 'input', hint: 'Convierte CRLF→LF al hacer commit y no toca nada al sacar ficheros. Recomendado en WSL/Linux.' },
-        { value: 'false', label: 'false', hint: 'No convierte nada. Bien si todo el equipo usa LF o el repo tiene .gitattributes.' },
-        { value: 'true', label: 'true', hint: 'LF en el repo y CRLF en tus ficheros. Pensado para editar en Windows nativo, no en WSL.' },
+        { value: 'input', label: 'input', raw: true, hint: 'Converts CRLF→LF on commit and leaves files untouched on checkout. Recommended on WSL/Linux.' },
+        { value: 'false', label: 'false', raw: true, hint: 'Converts nothing. Fine if the whole team uses LF or the repo has .gitattributes.' },
+        { value: 'true', label: 'true', raw: true, hint: 'LF in the repo and CRLF in your files. Meant for editing on native Windows, not WSL.' },
       ],
     },
   ]
@@ -257,22 +270,22 @@
   {@const eff = effective(f.key)}
   <div class="field">
     <div class="field-head">
-      <span class="field-label">{f.label}</span>
+      <span class="field-label">{t(f.label)}</span>
       <code class="key">{f.key}</code>
     </div>
-    <p class="help">{f.help}</p>
+    <p class="help">{t(f.help)}</p>
     <div class="scopes">
       {#each scopes as s}
         {@const value = shown(s, f.key)}
         {@const err = f.validate?.(value)}
         <label class="scope" class:effective={eff === s} class:changed={pending[k(s, f.key)] !== undefined}>
           <span class="scope-name">
-            {s === 'global' ? 'Global · todos tus repos' : 'Este repositorio · tiene prioridad'}
-            {#if eff === s}<span class="badge">se usa este</span>{/if}
+            {s === 'global' ? t('Global · all your repos') : t('This repository · takes priority')}
+            {#if eff === s}<span class="badge">{t('in use')}</span>{/if}
           </span>
           <input
             value={value}
-            placeholder={s === 'local' && stored('global', f.key) ? `(hereda: ${stored('global', f.key)})` : f.placeholder}
+            placeholder={s === 'local' && stored('global', f.key) ? t('(inherits: {value})', { value: stored('global', f.key) ?? '' }) : f.placeholder && t(f.placeholder)}
             oninput={(e) => edit(s, f.key, e.currentTarget.value)}
             spellcheck="false"
             class:invalid={!!err}
@@ -281,10 +294,10 @@
           {#if f.presets}
             <span class="presets">
               {#each f.presets as p}
-                <button type="button" class:on={value === p.value} title={p.hint} onclick={() => edit(s, f.key, p.value)}>{p.label}</button>
+                <button type="button" class:on={value === p.value} title={p.hint && t(p.hint)} onclick={() => edit(s, f.key, p.value)}>{p.raw ? p.label : t(p.label)}</button>
               {/each}
               {#if value}
-                <button type="button" class="clear" title="Quitar este valor" onclick={() => edit(s, f.key, '')}>Quitar</button>
+                <button type="button" class="clear" title={t('Remove this value')} onclick={() => edit(s, f.key, '')}>{t('Remove')}</button>
               {/if}
             </span>
           {/if}
@@ -294,45 +307,45 @@
     {#if f.presets}
       <ul class="preset-help">
         {#each f.presets as p}
-          {#if p.hint}<li><b>{p.label}:</b> {p.hint}</li>{/if}
+          {#if p.hint}<li><b>{p.raw ? p.label : t(p.label)}:</b> {t(p.hint)}</li>{/if}
         {/each}
       </ul>
     {/if}
   </div>
 {/snippet}
 
-<div class="settings" role="dialog" aria-label="Configuración de git">
+<div class="settings" role="dialog" aria-label={t('Git configuration')}>
   <header>
     <Icon name="gear" size={16} />
-    <h1>Configuración de git</h1>
+    <h1>{t('Git configuration')}</h1>
     <span class="spacer"></span>
-    <button onclick={close}>Cerrar</button>
+    <button onclick={close}>{t('Close')}</button>
   </header>
 
   {#if loading}
-    <p class="msg">Cargando…</p>
+    <p class="msg">{t('Loading…')}</p>
   {:else}
     <div class="body">
       <p class="intro">
-        Git guarda la configuración en dos sitios: la <b>global</b> (<code>~/.gitconfig</code>, para todos tus
-        repositorios) y la de <b>este repositorio</b> (<code>.git/config</code>), que tiene prioridad. Deja un campo vacío
-        para no definirlo en ese nivel. Nada se aplica hasta que pulses <b>Guardar</b>.
+        {@html t(
+          'Git stores configuration in two places: the <b>global</b> one (<code>~/.gitconfig</code>, for all your repositories) and <b>this repository</b>\'s (<code>.git/config</code>), which takes priority. Leave a field empty to not set it at that level. Nothing is applied until you press <b>Save</b>.',
+        )}
       </p>
 
       <section>
-        <h2>Identidad</h2>
+        <h2>{t('Identity')}</h2>
         {#each identity as f}{@render field(f)}{/each}
       </section>
 
       <section>
-        <h2>Remotos de este repositorio</h2>
+        <h2>{t('Remotes of this repository')}</h2>
         <p class="help">
-          Servidores con los que sincronizas (fetch, pull, push). <b>HTTPS</b> usa usuario y token (necesita un gestor de
-          credenciales); <b>SSH</b> usa tu clave SSH. Cambiar aquí la URL solo edita <code>.git/config</code>: no conecta
-          con el servidor.
+          {@html t(
+            'Servers you sync with (fetch, pull, push). <b>HTTPS</b> uses a username and token (needs a credential helper); <b>SSH</b> uses your SSH key. Changing the URL here only edits <code>.git/config</code>: it does not connect to the server.',
+          )}
         </p>
         <table class="remotes">
-          <thead><tr><th>Nombre</th><th>URL</th><th></th></tr></thead>
+          <thead><tr><th>{t('Name')}</th><th>URL</th><th></th></tr></thead>
           <tbody>
             {#each remotes as r, i (i)}
               {@const conv = convertUrl(r.url)}
@@ -340,53 +353,54 @@
                 <td><input bind:value={r.name} disabled={r.removed} spellcheck="false" placeholder="origin" /></td>
                 <td>
                   <div class="url">
-                    <input bind:value={r.url} disabled={r.removed} spellcheck="false" placeholder="git@github.com:usuario/repo.git" />
+                    <input bind:value={r.url} disabled={r.removed} spellcheck="false" placeholder={t('git@github.com:user/repo.git')} />
                     {#if urlKind(r.url)}<span class="kind">{urlKind(r.url)}</span>{/if}
                     {#if conv && !r.removed}
                       <button type="button" title={conv} onclick={() => (r.url = conv)}>
-                        Usar {urlKind(r.url) === 'HTTPS' ? 'SSH' : 'HTTPS'}
+                        {t('Use {kind}', { kind: urlKind(r.url) === 'HTTPS' ? 'SSH' : 'HTTPS' })}
                       </button>
                     {/if}
                   </div>
                 </td>
                 <td class="actions">
                   {#if r.removed}
-                    <button type="button" onclick={() => (r.removed = false)}>Deshacer</button>
+                    <button type="button" onclick={() => (r.removed = false)}>{t('Undo')}</button>
                   {:else}
-                    <button type="button" class="danger" title="Quitar remoto" onclick={() => (r.orig === null ? remotes.splice(i, 1) : (r.removed = true))}>
+                    <button type="button" class="danger" title={t('Remove remote')} onclick={() => (r.orig === null ? remotes.splice(i, 1) : (r.removed = true))}>
                       <Icon name="trash" />
                     </button>
                   {/if}
                 </td>
               </tr>
             {:else}
-              <tr><td colspan="3" class="none">Este repositorio no tiene remotos.</td></tr>
+              <tr><td colspan="3" class="none">{t('This repository has no remotes.')}</td></tr>
             {/each}
           </tbody>
         </table>
-        <button type="button" class="add" onclick={addRemote}>+ Añadir remoto</button>
+        <button type="button" class="add" onclick={addRemote}>{t('+ Add remote')}</button>
       </section>
 
       <section>
-        <h2>Credenciales y editor</h2>
+        <h2>{t('Credentials and editor')}</h2>
         {#each tools as f}{@render field(f)}{/each}
       </section>
 
       <section>
-        <h2>Avanzado: todas las claves</h2>
+        <h2>{t('Advanced: all keys')}</h2>
         <p class="help">
-          Todo lo que git tiene configurado, en orden de prioridad (lo de abajo gana). Las claves de sistema son de solo
-          lectura. Referencia completa: <code>git help config</code>.
+          {@html t(
+            'Everything git has configured, in order of priority (lower rows win). System keys are read-only. Full reference: <code>git help config</code>.',
+          )}
         </p>
-        <input class="filter" bind:value={filter} placeholder="Filtrar claves…" spellcheck="false" />
+        <input class="filter" bind:value={filter} placeholder={t('Filter keys…')} spellcheck="false" />
         <table class="all">
-          <thead><tr><th>Ámbito</th><th>Clave</th><th>Valor</th><th></th></tr></thead>
+          <thead><tr><th>{t('Scope')}</th><th>{t('Key')}</th><th>{t('Value')}</th><th></th></tr></thead>
           <tbody>
             {#each advanced as e, i (i)}
               {@const editable = e.scope === 'global' || e.scope === 'local'}
               {@const p = editable ? pending[k(e.scope, e.key)] : undefined}
               <tr class:changed={p !== undefined} class:removed={p === null}>
-                <td><span class="scope-tag {e.scope}" title={e.origin}>{scopeLabel[e.scope] ?? e.scope}</span></td>
+                <td><span class="scope-tag {e.scope}" title={e.origin}>{scopeLabel[e.scope] ? t(scopeLabel[e.scope]) : e.scope}</span></td>
                 <td><code>{e.key}</code></td>
                 <td>
                   {#if editable}
@@ -403,9 +417,9 @@
                 <td class="actions">
                   {#if editable}
                     {#if p === null}
-                      <button type="button" onclick={() => delete pending[k(e.scope, e.key)]}>Deshacer</button>
+                      <button type="button" onclick={() => delete pending[k(e.scope, e.key)]}>{t('Undo')}</button>
                     {:else}
-                      <button type="button" class="danger" title="Borrar clave (git config --unset-all)" onclick={() => (pending[k(e.scope, e.key)] = null)}><Icon name="trash" /></button>
+                      <button type="button" class="danger" title={t('Delete key ({command})', { command: 'git config --unset-all' })} onclick={() => (pending[k(e.scope, e.key)] = null)}><Icon name="trash" /></button>
                     {/if}
                   {/if}
                 </td>
@@ -413,31 +427,31 @@
             {/each}
             {#each pendingNew as n}
               <tr class="changed">
-                <td><span class="scope-tag {n.scope}">{scopeLabel[n.scope]}</span></td>
+                <td><span class="scope-tag {n.scope}">{t(scopeLabel[n.scope])}</span></td>
                 <td><code>{n.key}</code></td>
-                <td><span class="ro">{n.value}</span> <em>(nueva)</em></td>
-                <td class="actions"><button type="button" onclick={() => delete pending[k(n.scope, n.key)]}>Quitar</button></td>
+                <td><span class="ro">{n.value}</span> <em>{t('(new)')}</em></td>
+                <td class="actions"><button type="button" onclick={() => delete pending[k(n.scope, n.key)]}>{t('Remove')}</button></td>
               </tr>
             {/each}
           </tbody>
         </table>
         <form class="new" onsubmit={(e) => (e.preventDefault(), addEntry())}>
           <select bind:value={newRow.scope}>
-            <option value="local">Este repo</option>
-            <option value="global">Global</option>
+            <option value="local">{t('This repo')}</option>
+            <option value="global">{t('Global')}</option>
           </select>
-          <input bind:value={newRow.key} placeholder="sección.clave (p. ej. pull.rebase)" spellcheck="false" />
-          <input bind:value={newRow.value} placeholder="valor" spellcheck="false" />
-          <button type="submit" disabled={!newRow.key.trim()}>Añadir</button>
+          <input bind:value={newRow.key} placeholder={t('section.key (e.g. pull.rebase)')} spellcheck="false" />
+          <input bind:value={newRow.value} placeholder={t('value')} spellcheck="false" />
+          <button type="submit" disabled={!newRow.key.trim()}>{t('Add')}</button>
         </form>
       </section>
     </div>
 
     <footer class:dirty={changes.length > 0}>
-      <span>{changes.length ? `${changes.length} cambio${changes.length === 1 ? '' : 's'} sin guardar` : 'Sin cambios'}</span>
+      <span>{changes.length ? tn(changes.length, '{n} unsaved change', '{n} unsaved changes') : t('No changes')}</span>
       <span class="spacer"></span>
-      <button disabled={!changes.length} onclick={load}>Descartar</button>
-      <button class="primary" disabled={!changes.length} onclick={save}>Guardar…</button>
+      <button disabled={!changes.length} onclick={load}>{t('Discard')}</button>
+      <button class="primary" disabled={!changes.length} onclick={save}>{t('Save…')}</button>
     </footer>
   {/if}
 </div>

@@ -2,8 +2,9 @@ package git
 
 import (
 	"context"
-	"fmt"
 	"strings"
+
+	"hiedra/internal/i18n"
 )
 
 // --- stash ---------------------------------------------------------------
@@ -43,7 +44,7 @@ func (r *Repo) StashRef(ctx context.Context, hash string) (string, error) {
 			return s.Ref, nil
 		}
 	}
-	return "", fmt.Errorf("el stash %s ya no existe", shortHash(hash))
+	return "", i18n.Errorf("stash %s no longer exists", shortHash(hash))
 }
 
 // StashUntracked lists the untracked files saved in a stash (they live in
@@ -100,7 +101,7 @@ func ResetCmd(mode ResetMode, hash string) (Cmd, error) {
 	case "soft", "mixed", "hard":
 		return Cmd{Args: []string{"reset", "--" + string(mode), hash}}, nil
 	}
-	return Cmd{}, fmt.Errorf("modo de reset desconocido %q", mode)
+	return Cmd{}, i18n.Errorf("unknown reset mode %q", mode)
 }
 
 // --- tags --------------------------------------------------------------------

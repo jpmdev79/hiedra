@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"hiedra/internal/git"
+	"hiedra/internal/i18n"
 )
 
 // remoteTimeout bounds network operations so an unreachable server can't
@@ -30,7 +31,7 @@ func (s *Session) currentBranch() (*git.Branch, error) {
 			return &branches[i], nil
 		}
 	}
-	return nil, errors.New("HEAD está separado: haz checkout de una rama primero")
+	return nil, i18n.Error("HEAD is detached: check out a branch first")
 }
 
 // FetchPlan returns the command Fetch would run.

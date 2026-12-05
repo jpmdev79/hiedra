@@ -12,6 +12,7 @@
   import Tokens from './Tokens.svelte'
   import Icon from './Icon.svelte'
   import Splitter from './Splitter.svelte'
+  import { t, tn } from '../lib/i18n.svelte'
 
   let {
     history,
@@ -230,8 +231,9 @@
   const lineCount = $derived(content ? content.text.replace(/\n$/, '').split('\n').length : 0)
   const lineNumbers = $derived(Array.from({ length: lineCount }, (_, i) => i + 1).join('\n'))
 
+  // English labels; translated with t() where shown.
   const statusLabel: Record<string, string> = {
-    A: 'Añadido', M: 'Modificado', D: 'Eliminado', R: 'Renombrado', C: 'Copiado', T: 'Cambio de tipo',
+    A: 'Added', M: 'Modified', D: 'Deleted', R: 'Renamed', C: 'Copied', T: 'Type changed',
   }
 
   const kb = (n: number) => (n < 1024 * 1024 ? `${Math.ceil(n / 1024)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`)
@@ -247,40 +249,40 @@
 <div class="file-history" style="--tree-w: {prefs.fhTree}px; --log-w: {prefs.fhLog}px">
   <section class="tree">
     <div class="tools">
-      <select value={fh.rev} onchange={(e) => pickRev(e.currentTarget.value)} title="Rama, tag o commit cuyos ficheros se muestran">
+      <select value={fh.rev} onchange={(e) => pickRev(e.currentTarget.value)} title={t('Branch, tag or commit whose files are shown')}>
         <option value="">{headLabel}</option>
-        {#if isCommit}<option value={fh.rev}>Commit {shortHash(fh.rev)}</option>{/if}
+        {#if isCommit}<option value={fh.rev}>{t('Commit {hash}', { hash: shortHash(fh.rev) })}</option>{/if}
         {#if branches.length}
-          <optgroup label="Ramas locales">
+          <optgroup label={t('Local branches')}>
             {#each branches as b}<option value={b}>{b}</option>{/each}
           </optgroup>
         {/if}
         {#if remotes.length}
-          <optgroup label="Ramas remotas">
+          <optgroup label={t('Remote branches')}>
             {#each remotes as r}<option value={r}>{r}</option>{/each}
           </optgroup>
         {/if}
         {#if tags.length}
-          <optgroup label="Tags">
-            {#each tags as t}<option value={t}>{t}</option>{/each}
+          <optgroup label={t('Tags')}>
+            {#each tags as tag}<option value={tag}>{tag}</option>{/each}
           </optgroup>
         {/if}
       </select>
       <label class="filter">
         <Icon name="search" />
-        <input bind:value={fh.filter} placeholder="Filtrar ficheros" spellcheck="false" />
+        <input bind:value={fh.filter} placeholder={t('Filter files')} spellcheck="false" />
         {#if fh.filter}
-          <button onclick={() => (fh.filter = '')} title="Limpiar"><Icon name="x" /></button>
+          <button onclick={() => (fh.filter = '')} title={t('Clear')}><Icon name="x" /></button>
         {/if}
       </label>
     </div>
     <div class="scroll" bind:this={treeEl}>
       {#if !history.head.hash && !fh.rev}
-        <p class="none">El repositorio aún no tiene commits.</p>
+        <p class="none">{t('The repository has no commits yet.')}</p>
       {:else if treeError}
         <p class="error">{treeError}</p>
       {:else if paths === null}
-        <p class="none">Cargando…</p>
+        <p class="none">{t('Loading…')}</p>
       {:else if matches}
         <ul>
           {#each matches.slice(0, MAX_MATCHES) as p (p)}
@@ -291,10 +293,10 @@
               </button>
             </li>
           {:else}
-            <li class="none">Ningún fichero coincide</li>
+            <li class="none">{t('No files match')}</li>
           {/each}
           {#if matches.length > MAX_MATCHES}
-            <li class="none">… y {matches.length - MAX_MATCHES} más; afina el filtro</li>
+            <li class="none">{t('… and {n} more; refine the filter', { n: matches.length - MAX_MATCHES })}</li>
           {/if}
         </ul>
       {:else}
@@ -316,7 +318,7 @@
               {/if}
             </li>
           {:else}
-            <li class="none">Sin ficheros</li>
+            <li class="none">{t('No files')}</li>
           {/each}
         </ul>
       {/if}
@@ -329,14 +331,14 @@
     {#if fh.path}
       <div class="log-head" title={fh.path}>
         <span class="path">{fh.path}</span>
-        {#if commits}<span class="n">{commits.length} {commits.length === 1 ? 'commit' : 'commits'}</span>{/if}
+        {#if commits}<span class="n">{tn(commits.length, '{n} commit', '{n} commits')}</span>{/if}
       </div>
       <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-      <div class="scroll" bind:this={logEl} tabindex="0" onkeydown={logKey} role="listbox" aria-label="Commits del fichero">
+      <div class="scroll" bind:this={logEl} tabindex="0" onkeydown={logKey} role="listbox" aria-label={t('File commits')}>
         {#if logError}
           <p class="error">{logError}</p>
         {:else if commits === null}
-          <p class="none">Cargando…</p>
+          <p class="none">{t('Loading…')}</p>
         {:else}
           {#each commits as c (c.hash)}
             <button
@@ -349,14 +351,14 @@
               oncontextmenu={(e) => (
                 (fh.commit = c.hash),
                 openMenu(e, [
-                  { label: 'Ver en el grafo', action: () => ongraph(c.hash) },
-                  { label: 'Copiar hash', action: () => navigator.clipboard.writeText(c.hash) },
+                  { label: t('Show in graph'), action: () => ongraph(c.hash) },
+                  { label: t('Copy hash'), action: () => navigator.clipboard.writeText(c.hash) },
                 ])
               )}
-              title="{fullDate(c.authorTime)} · doble clic: ver en el grafo"
+              title={t('{date} · double-click: show in graph', { date: fullDate(c.authorTime) })}
             >
               <span class="subject">
-                <span class="status s-{c.status}" title={statusLabel[c.status] ?? c.status}>{c.status}</span>
+                <span class="status s-{c.status}" title={statusLabel[c.status] ? t(statusLabel[c.status]) : c.status}>{c.status}</span>
                 <span class="subj">{c.subject}</span>
               </span>
               <span class="meta">
@@ -367,12 +369,12 @@
               {#if c.oldPath}<span class="renamed">{c.oldPath} → {c.path}</span>{/if}
             </button>
           {:else}
-            <p class="none">Ningún commit de {fh.rev || 'HEAD'} toca este fichero.</p>
+            <p class="none">{t('No commit in {rev} touches this file.', { rev: fh.rev || 'HEAD' })}</p>
           {/each}
         {/if}
       </div>
     {:else}
-      <p class="hint">Elige un fichero del árbol para ver sus commits.</p>
+      <p class="hint">{t('Pick a file in the tree to see its commits.')}</p>
     {/if}
   </section>
 
@@ -387,44 +389,44 @@
           <span>{sel.authorName} &lt;{sel.authorEmail}&gt; · {fullDate(sel.authorTime)}</span>
           <span class="sha">
             <code>{sel.hash}</code>
-            <button class="link" onclick={() => navigator.clipboard.writeText(sel!.hash)} title="Copiar"><Icon name="copy" /></button>
+            <button class="link" onclick={() => navigator.clipboard.writeText(sel!.hash)} title={t('Copy')}><Icon name="copy" /></button>
           </span>
-          <button class="small" onclick={() => ongraph(sel!.hash)}>Ver en el grafo</button>
+          <button class="small" onclick={() => ongraph(sel!.hash)}>{t('Show in graph')}</button>
         </div>
       </div>
       <div class="bar">
-        <span class="status s-{sel.status}">{statusLabel[sel.status] ?? sel.status}</span>
+        <span class="status s-{sel.status}">{statusLabel[sel.status] ? t(statusLabel[sel.status]) : sel.status}</span>
         <span class="file">
           {#if sel.oldPath}<span class="old">{sel.oldPath} →</span>{/if}
           {sel.path}
         </span>
-        <div class="modes" role="group" aria-label="Qué mostrar">
-          <button class:on={fh.mode === 'diff'} onclick={() => (fh.mode = 'diff')}>Cambios</button>
-          <button class:on={fh.mode === 'file'} onclick={() => (fh.mode = 'file')}>Fichero</button>
+        <div class="modes" role="group" aria-label={t('What to show')}>
+          <button class:on={fh.mode === 'diff'} onclick={() => (fh.mode = 'diff')}>{t('Changes')}</button>
+          <button class:on={fh.mode === 'file'} onclick={() => (fh.mode = 'file')}>{t('File')}</button>
         </div>
       </div>
       <div class="view">
         {#if viewError}
           <p class="error">{viewError}</p>
         {:else if fh.mode === 'diff'}
-          {#if diff === null}<p class="none">Cargando…</p>{:else}<DiffView text={diff} />{/if}
+          {#if diff === null}<p class="none">{t('Loading…')}</p>{:else}<DiffView text={diff} />{/if}
         {:else if sel.status === 'D'}
-          <p class="none">El fichero se eliminó en este commit.</p>
+          <p class="none">{t('The file was deleted in this commit.')}</p>
         {:else if content === null}
-          <p class="none">Cargando…</p>
+          <p class="none">{t('Loading…')}</p>
         {:else if content.binary}
-          <p class="none">Fichero binario ({kb(content.size)}).</p>
+          <p class="none">{t('Binary file ({size}).', { size: kb(content.size) })}</p>
         {:else}
           {#if content.truncated}
-            <p class="note">Fichero grande ({kb(content.size)}): se muestran solo las primeras {lineCount} líneas.</p>
+            <p class="note">{t('Large file ({size}): showing only the first {n} lines.', { size: kb(content.size), n: lineCount })}</p>
           {/if}
           <div class="code"><pre class="nums">{lineNumbers}</pre><pre class="text">{#if fileToks}{#each fileToks as line}<Tokens toks={line} />{'\n'}{/each}{:else}{content.text}{/if}</pre></div>
         {/if}
       </div>
     {:else if fh.path && commits?.length === 0}
-      <p class="hint">Sin cambios que mostrar.</p>
+      <p class="hint">{t('No changes to show.')}</p>
     {:else}
-      <p class="hint">Elige un commit para ver cómo cambió el fichero.</p>
+      <p class="hint">{t('Pick a commit to see how the file changed.')}</p>
     {/if}
   </section>
 </div>

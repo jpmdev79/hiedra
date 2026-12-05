@@ -34,18 +34,18 @@ func TestNewer(t *testing.T) {
 
 func TestLatest(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Write([]byte(`{"tag_name":"v2.1.0","description":"- Colores",
-			"_links":{"self":"https://gitlab.com/x/-/releases/v2.1.0"},
-			"assets":{"links":[
-				{"name":"hiedra-linux-amd64","url":"https://a/1","direct_asset_url":"https://a/direct"},
-				{"name":"SHA256SUMS","url":"https://a/sums"}]}}`))
+		w.Write([]byte(`{"tag_name":"v2.1.0","body":"- Colores",
+			"html_url":"https://github.com/x/releases/tag/v2.1.0",
+			"assets":[
+				{"name":"hiedra-linux-amd64","url":"https://api/1","browser_download_url":"https://a/direct"},
+				{"name":"SHA256SUMS","browser_download_url":"https://a/sums"}]}`))
 	}))
 	defer srv.Close()
 	r, err := Latest(context.Background(), srv.URL)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r.Version != "2.1.0" || r.Notes != "- Colores" || r.URL != "https://gitlab.com/x/-/releases/v2.1.0" {
+	if r.Version != "2.1.0" || r.Notes != "- Colores" || r.URL != "https://github.com/x/releases/tag/v2.1.0" {
 		t.Errorf("release = %+v", r)
 	}
 	if r.Assets["hiedra-linux-amd64"] != "https://a/direct" || r.Assets[SumsName] != "https://a/sums" {

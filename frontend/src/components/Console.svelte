@@ -5,6 +5,8 @@
   import { untrack } from 'svelte'
   import { prefs, setSize } from '../lib/prefs.svelte'
   import Splitter from './Splitter.svelte'
+  import { clockTime } from '../lib/format'
+  import { t, tn } from '../lib/i18n.svelte'
 
   let startHeight = 0
   const resize = (d: number) =>
@@ -84,8 +86,7 @@
     setTimeout(() => copied === c.id && (copied = null), 1200)
   }
 
-  const time = (ms: number) =>
-    new Date(ms).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+  const time = clockTime
 
   const duration = (ms: number) => (ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`)
 
@@ -114,16 +115,16 @@
     <button class="title" onclick={() => (open = !open)} aria-expanded={open}>
       <span class="chev" class:rot={open}><Icon name="chevron" /></span>
       <Icon name="terminal" size={13} />
-      Consola
+      {t('Console')}
       {#if !open && unseenErrors > 0}
-        <span class="err-badge">{unseenErrors} error{unseenErrors > 1 ? 'es' : ''}</span>
+        <span class="err-badge">{tn(unseenErrors, '{n} error', '{n} errors')}</span>
       {/if}
     </button>
-    <label class="reads" title="Mostrar también los comandos de consulta (log, show, diff…)">
+    <label class="reads" title={t('Also show query commands (log, show, diff…)')}>
       <input type="checkbox" bind:checked={showReads} />
-      Lecturas ({readCount})
+      {t('Reads ({n})', { n: readCount })}
     </label>
-    <button class="icon-btn" onclick={clearCommands} title="Limpiar consola"><Icon name="trash" /></button>
+    <button class="icon-btn" onclick={clearCommands} title={t('Clear console')}><Icon name="trash" /></button>
   </header>
 
   {#if open}
@@ -131,10 +132,9 @@
       {#if visible.length === 0}
         <p class="empty">
           {#if commands.list.length === 0}
-            Aún no se ha ejecutado ningún comando.
+            {t('No commands have run yet.')}
           {:else}
-            Aún no se ha ejecutado ningún comando que modifique el repositorio. Activa «Lecturas» para ver las
-            consultas.
+            {t('No commands that modify the repository have run yet. Turn on “Reads” to see queries.')}
           {/if}
         </p>
       {/if}
@@ -143,7 +143,7 @@
         {@const extra = c.command.split('\n').length - 2}
         {@const [head, rest] = split(firstLine)}
         <div class="entry" class:read={!c.write} class:failed={!!c.error}>
-          <button class="line" onclick={() => toggle(c.id)} title="Ver salida">
+          <button class="line" onclick={() => toggle(c.id)} title={t('View output')}>
             <span class="status">
               {#if c.running}<span class="spinner"></span>
               {:else if c.error}<Icon name="x" />
@@ -152,7 +152,7 @@
             <span class="time">{time(c.start)}</span>
             <span class="cmd"
               ><span class="sub">{head}</span>{rest}{#if extra > 0}<span class="stdin"
-                  >parche {extra} línea{extra === 1 ? '' : 's'}</span
+                  >{tn(extra, 'patch: {n} line', 'patch: {n} lines')}</span
                 >{/if}</span
             >
             <span class="dur">{c.running ? '…' : duration(c.durationMs)}</span>
@@ -162,7 +162,7 @@
               tabindex="-1"
               onclick={(e) => copy(c, e)}
               onkeydown={() => {}}
-              title="Copiar comando"
+              title={t('Copy command')}
             >
               <Icon name={copied === c.id ? 'check' : 'copy'} />
             </span>
@@ -170,7 +170,7 @@
           {#if expanded.has(c.id)}
             {#if extra > 0}<pre class="output stdin-full">{c.command}</pre>{/if}
             <pre class="output">{#if c.error}<span class="error">{c.error}{c.exitCode > 0 ? ` (exit ${c.exitCode})` : ''}</span>
-{/if}{printable(c.output) || (c.running ? 'En ejecución…' : '(sin salida)')}</pre>
+{/if}{printable(c.output) || (c.running ? t('Running…') : t('(no output)'))}</pre>
           {/if}
         </div>
       {/each}

@@ -5,6 +5,7 @@
   import { tabs, loadTabs, activate, closeTab, pickAndOpen, openRepo, recents, moveTab } from './lib/tabs.svelte'
   import { openMenu, type MenuItem } from './lib/menu.svelte'
   import { prefs, setTheme, isLight, type Theme } from './lib/prefs.svelte'
+  import { t, i18n, languages, setLang, langReady } from './lib/i18n.svelte'
   import RepoView from './components/RepoView.svelte'
   import Welcome from './components/Welcome.svelte'
   import ConfirmDialog from './components/ConfirmDialog.svelte'
@@ -18,7 +19,7 @@
 
   $effect(() => {
     loadTabs()
-    StartupError().then((e) => e && notify('error', e))
+    langReady.then(StartupError).then((e) => e && notify('error', e))
     startUpdateChecks()
   })
 
@@ -30,7 +31,7 @@
   async function addMenu(e: MouseEvent) {
     const open = new Set(tabs.list.map((t) => t.id))
     const list = (await recents()).filter((r) => !open.has(r.path))
-    const items: MenuItem[] = [{ label: 'Abrir carpeta…', action: pickAndOpen }]
+    const items: MenuItem[] = [{ label: t('Open folder…'), action: pickAndOpen }]
     if (list.length) items.push({ separator: true })
     for (const r of list) items.push({ label: r.name, hint: r.path, action: () => openRepo(r.path) })
     openMenu(e, items)
@@ -45,13 +46,21 @@
     }
   }
 
-  const themes: [Theme, string][] = [['dark', 'Oscuro'], ['light', 'Claro'], ['system', 'Según el sistema']]
+  const themes: [Theme, string][] = [['dark', 'Dark'], ['light', 'Light'], ['system', 'Match system']]
 
   function themeMenu(e: MouseEvent) {
-    openMenu(e, themes.map(([t, label]) => ({
+    openMenu(e, themes.map(([th, label]) => ({
+      label: t(label),
+      hint: prefs.theme === th ? '✓' : undefined,
+      action: () => setTheme(th),
+    })))
+  }
+
+  function langMenu(e: MouseEvent) {
+    openMenu(e, languages.map(([l, label]) => ({
       label,
-      hint: prefs.theme === t ? '✓' : undefined,
-      action: () => setTheme(t),
+      hint: i18n.lang === l ? '✓' : undefined,
+      action: () => setLang(l),
     })))
   }
 
@@ -63,47 +72,48 @@
 <svelte:window {onkeydown} />
 
 <main>
-  <nav class="tabbar" aria-label="Repositorios abiertos">
+  <nav class="tabbar" aria-label={t('Open repositories')}>
     <span class="logo"><Logo variant="mono" size={18} /></span>
-    {#each tabs.list as t, i (t.id)}
+    {#each tabs.list as tab, i (tab.id)}
       <div
         class="tab"
-        class:active={t.id === tabs.active}
-        class:dragging={dragging === t.id}
+        class:active={tab.id === tabs.active}
+        class:dragging={dragging === tab.id}
         role="tab"
         tabindex="0"
-        aria-selected={t.id === tabs.active}
-        title={t.path}
+        aria-selected={tab.id === tabs.active}
+        title={tab.path}
         draggable="true"
-        ondragstart={() => (dragging = t.id)}
+        ondragstart={() => (dragging = tab.id)}
         ondragend={() => (dragging = null)}
         ondragover={(e) => e.preventDefault()}
         ondrop={() => dragging && moveTab(dragging, i)}
-        onclick={() => activate(t.id)}
-        onkeydown={(e) => e.key === 'Enter' && activate(t.id)}
-        onauxclick={(e) => e.button === 1 && closeTab(t.id)}
+        onclick={() => activate(tab.id)}
+        onkeydown={(e) => e.key === 'Enter' && activate(tab.id)}
+        onauxclick={(e) => e.button === 1 && closeTab(tab.id)}
       >
         <Icon name="branch" />
-        <span class="name">{t.name}</span>
+        <span class="name">{tab.name}</span>
         <button
           class="close"
-          title="Cerrar pestaña"
-          onclick={(e) => (e.stopPropagation(), closeTab(t.id))}
+          title={t('Close tab')}
+          onclick={(e) => (e.stopPropagation(), closeTab(tab.id))}
         ><Icon name="x" /></button>
       </div>
     {/each}
-    <button class="add" title="Abrir otro repositorio" onclick={addMenu}>+</button>
+    <button class="add" title={t('Open another repository')} onclick={addMenu}>+</button>
     {#if updates.info?.available}
-      <button class="update" title="Ver novedades y actualizar" onclick={() => (updates.open = true)}>
-        <Icon name="up" /> Nueva versión {updates.info.latest}
+      <button class="update" title={t('See what is new and update')} onclick={() => (updates.open = true)}>
+        <Icon name="up" /> {t('New version {v}', { v: updates.info.latest })}
       </button>
     {/if}
-    <button class="theme" title="Tema" onclick={themeMenu}><Icon name={isLight() ? 'sun' : 'moon'} /></button>
-    <button class="about" title="Acerca de Hiedra" onclick={() => (aboutOpen = true)}><Icon name="info" /></button>
+    <button class="lang" title={t('Language')} onclick={langMenu}><Icon name="globe" /></button>
+    <button class="theme" title={t('Theme')} onclick={themeMenu}><Icon name={isLight() ? 'sun' : 'moon'} /></button>
+    <button class="about" title={t('About Hiedra')} onclick={() => (aboutOpen = true)}><Icon name="info" /></button>
   </nav>
 
   {#if !tabs.ready}
-    <p class="loading">Cargando…</p>
+    <p class="loading">{t('Loading…')}</p>
   {:else if tabs.active}
     {#key tabs.active}
       <RepoView id={tabs.active} />
@@ -213,6 +223,7 @@
     color: var(--fg);
     border-color: var(--accent);
   }
+  .lang,
   .theme,
   .about {
     display: grid;
@@ -227,7 +238,7 @@
     cursor: pointer;
     flex-shrink: 0;
   }
-  .theme {
+  .lang {
     margin-left: auto;
   }
   .update {
@@ -250,9 +261,10 @@
   .update:hover {
     background: color-mix(in srgb, var(--brand) 26%, transparent);
   }
-  .update + .theme {
+  .update + .lang {
     margin-left: 6px;
   }
+  .lang:hover,
   .theme:hover,
   .about:hover {
     background: var(--bg-hover);

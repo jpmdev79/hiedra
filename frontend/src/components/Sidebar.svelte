@@ -2,6 +2,7 @@
   import type { Branch, History } from '../lib/api'
   import * as act from '../lib/actions'
   import { relativeDate } from '../lib/format'
+  import { t, tn } from '../lib/i18n.svelte'
   import { openMenu } from '../lib/menu.svelte'
   import { branchItems, commitItems, stashItems, tagItems } from '../lib/menus'
   import Icon from './Icon.svelte'
@@ -45,12 +46,12 @@
       onclick={() => onselect(b.target)}
       ondblclick={() => !b.current && act.checkout(b.name)}
       oncontextmenu={(e) => openMenu(e, branchItems(history, b.name))}
-      title={b.upstream ? `${b.name} → ${b.upstream}${b.gone ? ' (borrada en el remoto)' : ''}` : b.name}
+      title={b.upstream ? (b.gone ? t('{branch} → {upstream} (deleted on the remote)', { branch: b.name, upstream: b.upstream }) : `${b.name} → ${b.upstream}`) : b.name}
     >
       <span class="icon">{#if b.current}<Icon name="check" />{:else}<Icon name="branch" />{/if}</span>
       <span class="name">{label}</span>
-      {#if b.ahead}<span class="track ahead" title="{b.ahead} commits por delante de {b.upstream}">↑{b.ahead}</span>{/if}
-      {#if b.behind}<span class="track behind" title="{b.behind} commits por detrás de {b.upstream}">↓{b.behind}</span>{/if}
+      {#if b.ahead}<span class="track ahead" title={tn(b.ahead, '{n} commit ahead of {upstream}', '{n} commits ahead of {upstream}', { upstream: b.upstream ?? '' })}>↑{b.ahead}</span>{/if}
+      {#if b.behind}<span class="track behind" title={tn(b.behind, '{n} commit behind {upstream}', '{n} commits behind {upstream}', { upstream: b.upstream ?? '' })}>↓{b.behind}</span>{/if}
       {#if b.gone}<span class="track gone">✕</span>{/if}
     </button>
   </li>
@@ -60,7 +61,7 @@
   <section>
     <button class="heading" onclick={() => toggle('branches')}>
       <span class="chev" class:open={!collapsed.branches}><Icon name="chevron" /></span>
-      Ramas locales <span class="n">{history.branches?.length ?? 0}</span>
+      {t('Local branches')} <span class="n">{history.branches?.length ?? 0}</span>
     </button>
     {#if !collapsed.branches}
       <ul>
@@ -91,19 +92,19 @@
     </button>
     {#if !collapsed.tags}
       <ul>
-        {#each tags as t (t.name)}
+        {#each tags as tag (tag.name)}
           <li>
             <button
               class="item"
-              class:selected={selected === t.target}
-              onclick={() => onselect(t.target)}
-              oncontextmenu={(e) => openMenu(e, [...tagItems(history, t.name), { separator: true }, ...commitItems(history, t.target)])}
+              class:selected={selected === tag.target}
+              onclick={() => onselect(tag.target)}
+              oncontextmenu={(e) => openMenu(e, [...tagItems(history, tag.name), { separator: true }, ...commitItems(history, tag.target)])}
             >
-              <span class="icon"><Icon name="tag" /></span><span class="name">{t.name}</span>
+              <span class="icon"><Icon name="tag" /></span><span class="name">{tag.name}</span>
             </button>
           </li>
         {:else}
-          <li class="none">Sin tags</li>
+          <li class="none">{t('No tags')}</li>
         {/each}
       </ul>
     {/if}
@@ -124,14 +125,14 @@
               onclick={() => onselect(s.hash)}
               ondblclick={() => act.stashApply(s.hash)}
               oncontextmenu={(e) => openMenu(e, stashItems(s.hash, s.message.replace(/^On [^:]+: /, '')))}
-              title="{s.ref} · {relativeDate(s.time)} · doble clic: aplicar"
+              title="{s.ref} · {relativeDate(s.time)} · {t('double-click: apply')}"
             >
               <span class="icon"><Icon name="stash" /></span>
               <span class="name">{s.message.replace(/^On [^:]+: /, '')}</span>
             </button>
           </li>
         {:else}
-          <li class="none">Sin stashes</li>
+          <li class="none">{t('No stashes')}</li>
         {/each}
       </ul>
     {/if}

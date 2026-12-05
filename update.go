@@ -1,8 +1,6 @@
 package main
 
 import (
-	"errors"
-	"fmt"
 	"os"
 	"os/exec"
 	"runtime"
@@ -10,6 +8,7 @@ import (
 
 	wruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 
+	"hiedra/internal/i18n"
 	"hiedra/internal/update"
 )
 
@@ -34,7 +33,7 @@ type UpdateInfo struct {
 // development build.
 const updateAPIEnv = "HIEDRA_UPDATE_API"
 
-// CheckUpdate asks GitLab for the newest release.
+// CheckUpdate asks GitHub for the newest release.
 func (a *App) CheckUpdate() (*UpdateInfo, error) {
 	api := update.LatestAPI
 	if v := os.Getenv(updateAPIEnv); v != "" {
@@ -42,7 +41,7 @@ func (a *App) CheckUpdate() (*UpdateInfo, error) {
 	}
 	rel, err := update.Latest(a.ctx, api)
 	if err != nil {
-		return nil, fmt.Errorf("no se pudo consultar la última versión: %w", err)
+		return nil, i18n.Errorf("could not check for the latest version: %w", err)
 	}
 	info := &UpdateInfo{
 		Current:   a.About().Version,
@@ -56,14 +55,14 @@ func (a *App) CheckUpdate() (*UpdateInfo, error) {
 	}
 	info.Reason = func() string {
 		if wruntime.Environment(a.ctx).BuildType == "dev" && os.Getenv(updateAPIEnv) == "" {
-			return "Es una versión de desarrollo (wails dev)."
+			return i18n.T("This is a development build (wails dev).")
 		}
 		name := update.AssetName(runtime.GOOS, runtime.GOARCH)
 		if info.Asset = rel.Assets[name]; name == "" || info.Asset == "" {
-			return fmt.Sprintf("La versión %s aún no tiene descarga para %s/%s.", rel.Version, runtime.GOOS, runtime.GOARCH)
+			return i18n.Sprintf("Version %s has no download for %s/%s yet.", rel.Version, runtime.GOOS, runtime.GOARCH)
 		}
 		if rel.Assets[update.SumsName] == "" {
-			return "La versión no trae " + update.SumsName + " para verificar la descarga."
+			return i18n.Sprintf("The release has no %s to verify the download.", update.SumsName)
 		}
 		exe, err := os.Executable()
 		if err == nil {
@@ -73,7 +72,7 @@ func (a *App) CheckUpdate() (*UpdateInfo, error) {
 			err = update.Writable(info.Target)
 		}
 		if err != nil {
-			return "No se puede reemplazar la instalación actual: " + err.Error()
+			return i18n.Sprintf("Cannot replace the current installation: %v", err)
 		}
 		return ""
 	}()
@@ -93,7 +92,7 @@ func (a *App) InstallUpdate() error {
 	rel := a.pendingUpdate
 	a.mu.Unlock()
 	if rel == nil {
-		return errors.New("no hay ninguna actualización pendiente")
+		return i18n.Error("there is no pending update")
 	}
 	name := update.AssetName(runtime.GOOS, runtime.GOARCH)
 	exe, err := os.Executable()
@@ -106,17 +105,17 @@ func (a *App) InstallUpdate() error {
 	}
 	data, err := update.Download(a.ctx, rel.Assets[name])
 	if err != nil {
-		return fmt.Errorf("descarga fallida: %w", err)
+		return i18n.Errorf("download failed: %w", err)
 	}
 	sums, err := update.Download(a.ctx, rel.Assets[update.SumsName])
 	if err != nil {
-		return fmt.Errorf("descarga de %s fallida: %w", update.SumsName, err)
+		return i18n.Errorf("download of %s failed: %w", update.SumsName, err)
 	}
 	if err := update.Verify(data, name, sums); err != nil {
 		return err
 	}
 	if err := update.Install(runtime.GOOS, target, data); err != nil {
-		return fmt.Errorf("no se pudo instalar: %w", err)
+		return i18n.Errorf("could not install: %w", err)
 	}
 	return a.restart(target)
 }
@@ -140,7 +139,7 @@ func (a *App) restart(target string) error {
 		}
 	}
 	if err := cmd.Start(); err != nil {
-		return fmt.Errorf("Hiedra se ha actualizado, pero no se pudo reiniciar (ábrela de nuevo): %w", err)
+		return i18n.Errorf("Hiedra was updated but could not restart (open it again): %w", err)
 	}
 	cmd.Process.Release()
 	wruntime.Quit(a.ctx)

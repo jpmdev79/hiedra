@@ -11,6 +11,8 @@ import (
 	"strings"
 	"sync/atomic"
 	"time"
+
+	"hiedra/internal/i18n"
 )
 
 // Repo is a git working tree on the local filesystem.
@@ -44,7 +46,7 @@ const maxEventOutput = 16 << 10
 func Open(ctx context.Context, path string) (*Repo, error) {
 	res := run(ctx, path, []string{"rev-parse", "--show-toplevel", "--absolute-git-dir"}, nil, "")
 	if res.err != nil {
-		return nil, fmt.Errorf("%s is not a git repository: %w", path, res.err)
+		return nil, i18n.Errorf("%s is not a git repository: %w", path, res.err)
 	}
 	lines := strings.Split(strings.TrimSpace(string(res.stdout)), "\n")
 	if len(lines) != 2 {
@@ -183,7 +185,7 @@ func truncate(s string, n int) string {
 	if len(s) <= n {
 		return s
 	}
-	return s[:n] + fmt.Sprintf("\n… (%d bytes más)", len(s)-n)
+	return s[:n] + i18n.Sprintf("\n… (%d more bytes)", len(s)-n)
 }
 
 // Command renders a git invocation as a shell command line that can be pasted

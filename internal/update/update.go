@@ -1,7 +1,7 @@
-// Package update finds new Hiedra releases on GitLab and replaces the
+// Package update finds new Hiedra releases on GitHub and replaces the
 // running installation with them.
 //
-// A release is a GitLab release whose tag is vX.Y.Z and whose asset links
+// A release is a GitHub release whose tag is vX.Y.Z and whose assets
 // include the per-platform binaries (AssetName) and a SHA256SUMS file.
 package update
 
@@ -12,7 +12,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -21,13 +20,19 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"hiedra/internal/i18n"
 )
 
-// API is the GitLab project's REST endpoint.
-const API = "https://gitlab.com/api/v4/projects/jpuchades.dev%2Fhiedra"
+// Repo is the GitHub repository that publishes the releases.
+const Repo = "jpmdev79/hiedra"
 
-// LatestAPI is the public endpoint of the newest release; no token needed.
-const LatestAPI = API + "/releases/permalink/latest"
+// API is the repository's REST endpoint.
+const API = "https://api.github.com/repos/" + Repo
+
+// LatestAPI is the public endpoint of the newest release (drafts and
+// pre-releases excluded); no token needed.
+const LatestAPI = API + "/releases/latest"
 
 // SumsName is the checksum file every release must carry.
 const SumsName = "SHA256SUMS"
@@ -52,37 +57,28 @@ func Latest(ctx context.Context, api string) (*Release, error) {
 		return nil, err
 	}
 	var r struct {
-		Tag         string `json:"tag_name"`
-		Description string `json:"description"`
-		Links       struct {
-			Self string `json:"self"`
-		} `json:"_links"`
-		Assets struct {
-			Links []struct {
-				Name   string `json:"name"`
-				URL    string `json:"url"`
-				Direct string `json:"direct_asset_url"`
-			} `json:"links"`
+		Tag    string `json:"tag_name"`
+		Body   string `json:"body"`
+		URL    string `json:"html_url"`
+		Assets []struct {
+			Name string `json:"name"`
+			URL  string `json:"browser_download_url"`
 		} `json:"assets"`
 	}
 	if err := json.Unmarshal(body, &r); err != nil {
-		return nil, fmt.Errorf("respuesta inesperada de GitLab: %w", err)
+		return nil, i18n.Errorf("unexpected response from GitHub: %w", err)
 	}
 	if _, err := parse(r.Tag); err != nil {
 		return nil, err
 	}
 	rel := &Release{
 		Version: strings.TrimPrefix(r.Tag, "v"),
-		Notes:   r.Description,
-		URL:     r.Links.Self,
+		Notes:   r.Body,
+		URL:     r.URL,
 		Assets:  map[string]string{},
 	}
-	for _, l := range r.Assets.Links {
-		u := l.Direct
-		if u == "" {
-			u = l.URL
-		}
-		rel.Assets[l.Name] = u
+	for _, a := range r.Assets {
+		rel.Assets[a.Name] = a.URL
 	}
 	return rel, nil
 }
@@ -110,12 +106,12 @@ func parse(v string) ([3]int, error) {
 	var out [3]int
 	parts := strings.Split(strings.TrimPrefix(v, "v"), ".")
 	if len(parts) != 3 {
-		return out, fmt.Errorf("versión no válida: %q", v)
+		return out, i18n.Errorf("invalid version: %q", v)
 	}
 	for i, p := range parts {
 		n, err := strconv.Atoi(p)
 		if err != nil || n < 0 {
-			return out, fmt.Errorf("versión no válida: %q", v)
+			return out, i18n.Errorf("invalid version: %q", v)
 		}
 		out[i] = n
 	}
@@ -147,6 +143,7 @@ func get(ctx context.Context, url string, limit int64) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	req.Header.Set("Accept", "application/vnd.github+json")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return nil, err
@@ -160,7 +157,7 @@ func get(ctx context.Context, url string, limit int64) ([]byte, error) {
 		return nil, err
 	}
 	if int64(len(b)) > limit {
-		return nil, fmt.Errorf("GET %s: respuesta demasiado grande", url)
+		return nil, i18n.Errorf("GET %s: response too large", url)
 	}
 	return b, nil
 }
@@ -175,11 +172,11 @@ func Verify(data []byte, name string, sums []byte) error {
 		}
 		got := sha256.Sum256(data)
 		if !strings.EqualFold(hex.EncodeToString(got[:]), f[0]) {
-			return fmt.Errorf("%s no coincide con %s: descarga corrupta o manipulada", name, SumsName)
+			return i18n.Errorf("%s does not match %s: the download is corrupt or has been tampered with", name, SumsName)
 		}
 		return nil
 	}
-	return fmt.Errorf("%s no aparece en %s", name, SumsName)
+	return i18n.Errorf("%s is not listed in %s", name, SumsName)
 }
 
 // Target is what an update replaces: the executable itself, or on macOS
@@ -192,10 +189,10 @@ func Target(exe, goos string) (string, error) {
 	if goos != "darwin" {
 		return exe, nil
 	}
-	// .../Hiedra.app/Contents/MacOS/hiedra
+	// .../Hiedra.app/Contents/MacOS/Hiedra
 	bundle := filepath.Dir(filepath.Dir(filepath.Dir(exe)))
 	if !strings.HasSuffix(bundle, ".app") {
-		return "", errors.New("Hiedra no se está ejecutando desde un paquete .app")
+		return "", i18n.Error("Hiedra is not running from an .app bundle")
 	}
 	return bundle, nil
 }
@@ -288,7 +285,7 @@ func installBundle(target string, data []byte) error {
 	}
 	apps, _ := filepath.Glob(filepath.Join(dir, "*.app"))
 	if len(apps) != 1 {
-		return errors.New("el .zip de la release no contiene un único paquete .app")
+		return i18n.Error("the release .zip does not contain exactly one .app bundle")
 	}
 	old := filepath.Join(dir, "old.app")
 	if err := os.Rename(target, old); err != nil {
@@ -309,7 +306,7 @@ func unzip(data []byte, dir string) error {
 	for _, f := range zr.File {
 		name := filepath.FromSlash(f.Name)
 		if !filepath.IsLocal(name) {
-			return fmt.Errorf("ruta no válida en el .zip: %s", f.Name)
+			return i18n.Errorf("invalid path in the .zip: %s", f.Name)
 		}
 		path := filepath.Join(dir, name)
 		mode := f.Mode()

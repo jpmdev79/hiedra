@@ -7,6 +7,7 @@
   import Icon from './Icon.svelte'
   import Tokens from './Tokens.svelte'
   import { highlight, langFor, type Tok } from '../lib/highlight'
+  import { t, tn, parts } from '../lib/i18n.svelte'
 
   let { path, op, onclose }: { path: string; op: Operation; onclose: () => void } = $props()
 
@@ -64,8 +65,8 @@
   const pending = $derived(conflicts.filter((b) => b.kind === 'conflict' && !b.resolved).length)
 
   // Labels: during a rebase "ours" is the branch being rebased onto.
-  const oursLabel = $derived(op.kind === 'rebase' ? `${op.ours} (destino)` : op.ours || 'HEAD')
-  const theirsLabel = $derived(op.kind === 'rebase' ? `${op.theirs} (tu commit)` : op.theirs || 'entrante')
+  const oursLabel = $derived(op.kind === 'rebase' ? t('{name} (target)', { name: op.ours }) : op.ours || 'HEAD')
+  const theirsLabel = $derived(op.kind === 'rebase' ? t('{name} (your commit)', { name: op.theirs }) : op.theirs || t('incoming'))
 
   // Accepting one side replaces the chunk; accepting the other too appends
   // it, so both versions end up in the order they were clicked.
@@ -128,8 +129,8 @@
 
   function asFile(texts: string[]) {
     // Every block must end its last line, or it would merge with the next.
-    const norm = texts.map((t) => (t && !t.endsWith('\n') ? t + '\n' : t))
-    const counts = norm.map((t) => (t ? t.split('\n').length - 1 : 0))
+    const norm = texts.map((x) => (x && !x.endsWith('\n') ? x + '\n' : x))
+    const counts = norm.map((x) => (x ? x.split('\n').length - 1 : 0))
     return {
       code: norm.join(''),
       split(lines: Tok[][]): Piece[] {
@@ -170,9 +171,13 @@
   async function save() {
     if (pending > 0) {
       const ok = await confirm({
-        title: 'Quedan conflictos sin resolver',
-        message: `${pending} bloque${pending === 1 ? '' : 's'} se guardarán con el texto base (el de antes de ambos cambios). ¿Guardar igualmente?`,
-        action: 'Guardar',
+        title: t('Unresolved conflicts remain'),
+        message: tn(
+          pending,
+          '{n} block will be saved with the base text (from before both changes). Save anyway?',
+          '{n} blocks will be saved with the base text (from before both changes). Save anyway?',
+        ),
+        action: t('Save'),
         commands: [`git add -- ${path}`],
       })
       if (!ok) return
@@ -186,51 +191,50 @@
   }
 </script>
 
-<div class="editor" role="dialog" aria-label="Resolver conflictos de {path}">
+<div class="editor" role="dialog" aria-label={t('Resolve conflicts in {path}', { path })}>
   <header>
     <Icon name="alert" size={14} />
     <span class="path">{path}</span>
     {#if !loading && !wholeFileOnly}
       <span class="pending" class:done={pending === 0}>
-        {pending === 0 ? 'Todos los conflictos resueltos' : `${pending} de ${conflicts.length} conflictos sin resolver`}
+        {pending === 0 ? t('All conflicts resolved') : t('{pending} of {total} conflicts unresolved', { pending, total: conflicts.length })}
       </span>
     {/if}
     <span class="spacer"></span>
     <button
       onclick={() => (wholeFileOnly ? wholeFile('ours') : acceptAll('ours'))}
-      title={hasOurs ? '' : 'git rm: nuestra rama borró el fichero'}
-    >{hasOurs ? 'Todo nuestro' : 'Nuestro: borrarlo'}</button>
+      title={hasOurs ? '' : t('git rm: our branch deleted the file')}
+    >{hasOurs ? t('All ours') : t('Ours: delete it')}</button>
     <button
       onclick={() => (wholeFileOnly ? wholeFile('theirs') : acceptAll('theirs'))}
-      title={hasTheirs ? '' : 'git rm: su rama borró el fichero'}
-    >{hasTheirs ? 'Todo suyo' : 'Suyo: borrarlo'}</button>
-    <button onclick={onclose}>Cancelar</button>
+      title={hasTheirs ? '' : t('git rm: their branch deleted the file')}
+    >{hasTheirs ? t('All theirs') : t('Theirs: delete it')}</button>
+    <button onclick={onclose}>{t('Cancel')}</button>
     {#if !wholeFileOnly}
-      <button class="primary" onclick={save} disabled={loading}>Guardar y marcar resuelto</button>
+      <button class="primary" onclick={save} disabled={loading}>{t('Save and mark resolved')}</button>
     {/if}
   </header>
 
   {#if error}
     <p class="msg error">{error}</p>
   {:else if loading}
-    <p class="msg">Cargando…</p>
+    <p class="msg">{t('Loading…')}</p>
   {:else if wholeFileOnly}
     <p class="msg">
-      {#if !hasOurs && !hasTheirs}
-        Las dos ramas borraron este fichero. Cualquiera de las dos opciones lo elimina (<code>git rm</code>).
-      {:else if !hasTheirs}
-        <b>{theirsLabel}</b> borró este fichero y <b>{oursLabel}</b> lo modificó. «Todo nuestro» conserva nuestra
-        versión; «Suyo: borrarlo» lo elimina (<code>git rm</code>).
-      {:else}
-        <b>{oursLabel}</b> borró este fichero y <b>{theirsLabel}</b> lo modificó. «Todo suyo» conserva su versión;
-        «Nuestro: borrarlo» lo elimina (<code>git rm</code>).
-      {/if}
+      {#each parts(
+        !hasOurs && !hasTheirs
+          ? t('Both branches deleted this file. Either option removes it ({cmd}).')
+          : !hasTheirs
+            ? t('{theirs} deleted this file and {ours} modified it. “All ours” keeps our version; “Theirs: delete it” removes it ({cmd}).')
+            : t('{ours} deleted this file and {theirs} modified it. “All theirs” keeps their version; “Ours: delete it” removes it ({cmd}).'),
+        { ours: oursLabel, theirs: theirsLabel, cmd: 'git rm' },
+      ) as part}{#if part.key === 'cmd'}<code>{part.text}</code>{:else if part.key}<b>{part.text}</b>{:else}{part.text}{/if}{/each}
     </p>
   {:else}
     <div class="cols head">
-      <div class="col-title ours">Nuestro · {oursLabel}</div>
-      <div class="col-title">Resultado</div>
-      <div class="col-title theirs">Suyo · {theirsLabel}</div>
+      <div class="col-title ours">{t('Ours · {label}', { label: oursLabel })}</div>
+      <div class="col-title">{t('Result')}</div>
+      <div class="col-title theirs">{t('Theirs · {label}', { label: theirsLabel })}</div>
     </div>
     {#snippet code(p: Piece | undefined, text: string)}{#if p && p.src === text && text}{#each p.toks as line, j}{#if j}{'\n'}{/if}<Tokens
             toks={line}
@@ -251,15 +255,15 @@
           <div class="cols conflict" class:resolved={b.resolved}>
             <div class="side-wrap ours" class:used={b.applied.includes('ours')} class:ignored={b.ignored.includes('ours')}>
               <div class="tools">
-                <button title="Descartar este lado" onclick={() => ignore(b, 'ours')}><Icon name="x" /></button>
-                <button class="take" title="Aceptar nuestro bloque" onclick={() => accept(b, 'ours')}>»</button>
+                <button title={t('Discard this side')} onclick={() => ignore(b, 'ours')}><Icon name="x" /></button>
+                <button class="take" title={t('Accept our block')} onclick={() => accept(b, 'ours')}>»</button>
               </div>
               <pre class="side" use:hscroll={b.ours}>{@render code(pieces?.ours[i], b.ours)}</pre>
             </div>
             <div class="result-wrap">
               <div class="tools center">
-                <span>{b.resolved ? 'resuelto' : 'conflicto'}</span>
-                <button title="Volver al texto base" onclick={() => reset(b)}><Icon name="refresh" /></button>
+                <span>{b.resolved ? t('resolved') : t('conflict')}</span>
+                <button title={t('Revert to the base text')} onclick={() => reset(b)}><Icon name="refresh" /></button>
               </div>
               <div class="ta" class:colored={!!pieces}>
                 {#if pieces}<pre class="under" aria-hidden="true">{@render code(pieces.result[i], b.result)}</pre>{/if}
@@ -276,8 +280,8 @@
             </div>
             <div class="side-wrap theirs" class:used={b.applied.includes('theirs')} class:ignored={b.ignored.includes('theirs')}>
               <div class="tools">
-                <button class="take" title="Aceptar su bloque" onclick={() => accept(b, 'theirs')}>«</button>
-                <button title="Descartar este lado" onclick={() => ignore(b, 'theirs')}><Icon name="x" /></button>
+                <button class="take" title={t('Accept their block')} onclick={() => accept(b, 'theirs')}>«</button>
+                <button title={t('Discard this side')} onclick={() => ignore(b, 'theirs')}><Icon name="x" /></button>
               </div>
               <pre class="side" use:hscroll={b.theirs}>{@render code(pieces?.theirs[i], b.theirs)}</pre>
             </div>

@@ -16,6 +16,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/options/linux"
 
 	"hiedra/internal/git"
+	"hiedra/internal/i18n"
 )
 
 //go:embed all:frontend/dist
@@ -40,7 +41,7 @@ func main() {
 	// recent list are shown.
 	initial, startupErr := "", ""
 	if _, err := exec.LookPath("git"); err != nil {
-		startupErr = "No se encuentra git. Instálalo (en Windows, Git for Windows: https://git-scm.com/download/win) y vuelve a abrir Hiedra."
+		startupErr = i18n.T("Git was not found. Install it (on Windows, Git for Windows: https://git-scm.com/download/win) and reopen Hiedra.")
 	} else if flag.NArg() > 0 {
 		repo, err := git.Open(context.Background(), flag.Arg(0))
 		if err != nil {

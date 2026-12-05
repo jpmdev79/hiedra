@@ -1,12 +1,12 @@
 package main
 
 import (
-	"fmt"
 	"log"
 	"slices"
 	"strings"
 
 	"hiedra/internal/git"
+	"hiedra/internal/i18n"
 	"hiedra/internal/watch"
 )
 
@@ -84,7 +84,7 @@ func (s *Session) discardCmds(paths []string) ([]git.Cmd, error) {
 		}
 	}
 	if len(changes) == 0 {
-		return nil, fmt.Errorf("no hay cambios sin stage que descartar en %s", strings.Join(paths, ", "))
+		return nil, i18n.Errorf("no unstaged changes to discard in %s", strings.Join(paths, ", "))
 	}
 	return git.DiscardCmds(changes), nil
 }
@@ -122,7 +122,7 @@ func (s *Session) ApplyHunk(diff string, hunk int, op string) error {
 // Commit records the index. With stageAll every change is staged first.
 func (s *Session) Commit(summary, body string, amend, stageAll bool) error {
 	if strings.TrimSpace(summary) == "" {
-		return fmt.Errorf("el resumen del commit no puede estar vacío")
+		return i18n.Error("the commit summary cannot be empty")
 	}
 	var cmds []git.Cmd
 	if stageAll {

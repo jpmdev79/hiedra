@@ -4,13 +4,19 @@ import * as api from './api'
 import type { Branch, History, PullMode } from './api'
 import { confirm } from './confirm.svelte'
 import { notify } from './notify.svelte'
+import { t, tn } from './i18n.svelte'
 
 export const remote = $state({ busy: '' }) // name of the running action
 
-const pullModes = [
-  { value: 'ff-only', label: 'Solo fast-forward', hint: 'Avanza tu rama hasta la remota. Si has hecho commits que el remoto no tiene, no hace nada.' },
-  { value: 'rebase', label: 'Rebase', hint: 'Pone tus commits locales encima de los remotos. Historial lineal; reescribe tus commits no subidos.' },
-  { value: 'merge', label: 'Merge', hint: 'Si ambos lados tienen commits nuevos, crea un merge commit que los une.' },
+// A function so the labels follow the current language.
+const pullModes = () => [
+  {
+    value: 'ff-only',
+    label: t('Fast-forward only'),
+    hint: t('Moves your branch up to the remote one. If you have commits the remote does not have, it does nothing.'),
+  },
+  { value: 'rebase', label: 'Rebase', hint: t('Puts your local commits on top of the remote ones. Linear history; rewrites your unpushed commits.') },
+  { value: 'merge', label: 'Merge', hint: t('If both sides have new commits, creates a merge commit joining them.') },
 ]
 
 // Extra guidance for failures that aren't about the repository itself.
@@ -18,27 +24,30 @@ export function explain(err: string): string {
   const e = err.toLowerCase()
   if (e.includes('could not read username') || e.includes('terminal prompts disabled') || e.includes('authentication failed')) {
     return (
-      'Git necesita credenciales HTTPS y Hiedra no puede preguntarlas. Configura un credential helper, por ejemplo:\n' +
+      t('Git needs HTTPS credentials and Hiedra cannot ask for them. Set up a credential helper, for example:') +
+      '\n' +
       '  • Windows (WSL): git config --global credential.helper "/mnt/c/Program Files/Git/mingw64/bin/git-credential-manager.exe"\n' +
-      '  • Caché temporal: git config --global credential.helper "cache --timeout=3600"\n' +
-      'y haz un fetch una vez desde la terminal para guardar el usuario/token.'
+      `  • ${t('Temporary cache:')} git config --global credential.helper "cache --timeout=3600"\n` +
+      t('then run a fetch once from the terminal to save the username/token.')
     )
   }
   if (e.includes('permission denied (publickey)') || e.includes('passphrase')) {
     return (
-      'SSH no ha podido autenticar. Si tu clave tiene passphrase, cárgala en ssh-agent antes de abrir Hiedra:\n' +
-      '  eval "$(ssh-agent -s)" && ssh-add\n' +
-      'y lanza hiedra desde esa misma terminal. Comprueba también que la clave pública está en tu cuenta del servidor.'
+      t('SSH could not authenticate. If your key has a passphrase, load it into ssh-agent before opening Hiedra:') +
+      '\n  eval "$(ssh-agent -s)" && ssh-add\n' +
+      t('then launch hiedra from that same terminal. Also check that the public key is in your account on the server.')
     )
   }
   if (e.includes('host key verification failed')) {
-    return 'El servidor SSH aún no es de confianza. Conéctate una vez desde la terminal (p. ej. ssh -T git@github.com) y acepta su huella.'
+    return t('The SSH server is not trusted yet. Connect once from the terminal (e.g. {cmd}) and accept its fingerprint.', {
+      cmd: 'ssh -T git@github.com',
+    })
   }
   if (e.includes('could not resolve host') || e.includes('unable to access') || e.includes('timed out')) {
-    return 'No se ha podido conectar con el servidor. Revisa tu conexión o la URL del remoto.'
+    return t('Could not connect to the server. Check your connection or the remote URL.')
   }
   if (e.includes('[rejected]') || e.includes('fetch first') || e.includes('non-fast-forward')) {
-    return 'El remoto tiene commits que tú no tienes. Haz Pull primero para integrarlos y vuelve a hacer Push.'
+    return t('The remote has commits that you do not have. Pull first to integrate them, then push again.')
   }
   return ''
 }
@@ -65,7 +74,9 @@ const current = (h: History): Branch | undefined => h.branches?.find((b) => b.cu
 export async function fetchAll() {
   const ok = await confirm({
     title: 'Fetch',
-    message: 'Descarga los commits, ramas y tags nuevos de todos los remotos. No toca tus ramas locales ni tus ficheros; solo actualiza las ramas origin/*.',
+    message: t(
+      'Downloads new commits, branches and tags from all remotes. It does not touch your local branches or your files; it only updates the origin/* branches.',
+    ),
     action: 'Fetch',
     danger: false,
     commands: [await api.fetchPlan()],
@@ -73,38 +84,44 @@ export async function fetchAll() {
   if (!ok) return
   const err = await exec('fetch', api.fetchAll)
   if (err) fail(err)
-  else notify('info', 'Fetch completado.')
+  else notify('info', t('Fetch completed.'))
 }
 
 export async function pull(h: History, mode: PullMode = 'ff-only') {
   const b = current(h)
-  if (!b) return notify('error', 'HEAD está separado: haz checkout de una rama para hacer pull.')
-  if (!b.upstream) return notify('error', `${b.name} no tiene rama remota asociada. Usa Push para publicarla.`)
+  if (!b) return notify('error', t('HEAD is detached: check out a branch to pull.'))
+  if (!b.upstream) return notify('error', t('{branch} has no upstream branch. Use Push to publish it.', { branch: b.name }))
   const r = await confirm({
     title: 'Pull',
-    message: `Descarga los commits nuevos de ${b.upstream} (un fetch) y los integra en ${b.name}, que sí cambia.`,
+    message: t('Downloads the new commits from {upstream} (a fetch) and integrates them into {branch}, which does change.', {
+      upstream: b.upstream,
+      branch: b.name,
+    }),
     action: 'Pull',
     danger: false,
-    choice: { label: 'Cómo integrar', value: mode, options: pullModes },
+    choice: { label: t('How to integrate'), value: mode, options: pullModes() },
     preview: (_v, _c, m) => api.pullPlan(m as PullMode).then((c) => [c]),
   })
   if (!r) return
   const err = await exec('pull', () => api.pull(r.choice as PullMode))
-  if (!err) return notify('info', `${b.name} actualizada desde ${b.upstream}.`)
+  if (!err) return notify('info', t('{branch} updated from {upstream}.', { branch: b.name, upstream: b.upstream }))
   if (/fast-forward/i.test(err) && r.choice === 'ff-only') {
     // Diverged: offer the two ways to integrate.
     const again = await confirm({
-      title: 'Las ramas han divergido',
-      message: `${b.name} y ${b.upstream} tienen commits que la otra no tiene, así que no se puede avanzar sin más. Elige cómo integrarlos:`,
+      title: t('The branches have diverged'),
+      message: t('{branch} and {upstream} each have commits the other does not, so it cannot just fast-forward. Choose how to integrate them:', {
+        branch: b.name,
+        upstream: b.upstream,
+      }),
       action: 'Pull',
       danger: false,
-      choice: { label: 'Cómo integrar', value: 'rebase', options: pullModes.slice(1) },
+      choice: { label: t('How to integrate'), value: 'rebase', options: pullModes().slice(1) },
       preview: (_v, _c, m) => api.pullPlan(m as PullMode).then((c) => [c]),
     })
     if (!again) return
     const err2 = await exec('pull', () => api.pull(again.choice as PullMode))
     if (err2) fail(err2)
-    else notify('info', `${b.name} actualizada desde ${b.upstream}.`)
+    else notify('info', t('{branch} updated from {upstream}.', { branch: b.name, upstream: b.upstream }))
     return
   }
   fail(err)
@@ -112,7 +129,7 @@ export async function pull(h: History, mode: PullMode = 'ff-only') {
 
 export async function push(h: History) {
   const b = current(h)
-  if (!b) return notify('error', 'HEAD está separado: haz checkout de una rama para hacer push.')
+  if (!b) return notify('error', t('HEAD is detached: check out a branch to push.'))
   let plan: string
   try {
     plan = await api.pushPlan()
@@ -120,12 +137,20 @@ export async function push(h: History) {
     if (String(e).includes('no-upstream')) return publish(h, b)
     return fail(String(e).replace(/^Error: /, ''))
   }
+  const args = { branch: b.name, upstream: b.upstream ?? '' }
   const what = b.ahead
-    ? `Sube ${b.ahead} commit${b.ahead === 1 ? '' : 's'} de ${b.name} a ${b.upstream}.`
-    : `${b.name} no tiene commits nuevos respecto a ${b.upstream} (según el último fetch).`
+    ? tn(b.ahead, 'Pushes {n} commit from {branch} to {upstream}.', 'Pushes {n} commits from {branch} to {upstream}.', args)
+    : t('{branch} has no new commits compared to {upstream} (as of the last fetch).', args)
+  const warn = b.behind
+    ? tn(
+        b.behind,
+        'Note: the remote has {n} commit that you do not have; the push will be rejected until you pull.',
+        'Note: the remote has {n} commits that you do not have; the push will be rejected until you pull.',
+      )
+    : ''
   const ok = await confirm({
     title: 'Push',
-    message: what + (b.behind ? ` Ojo: el remoto tiene ${b.behind} commit${b.behind === 1 ? '' : 's'} que no tienes; el push será rechazado hasta que hagas pull.` : ''),
+    message: warn ? `${what} ${warn}` : what,
     action: 'Push',
     danger: false,
     commands: [plan],
@@ -133,24 +158,27 @@ export async function push(h: History) {
   if (!ok) return
   const err = await exec('push', api.push)
   if (err) fail(err)
-  else notify('info', `${b.name} subida a ${b.upstream}.`)
+  else notify('info', t('{branch} pushed to {upstream}.', args))
 }
 
 async function publish(h: History, b: Branch) {
   const remotes = h.remotes ?? []
   if (!remotes.length) {
-    return notify('error', 'Este repositorio no tiene remotos configurados. Añade uno con: git remote add origin <url>')
+    return notify('error', t('This repository has no remotes configured. Add one with: {cmd}', { cmd: 'git remote add origin <url>' }))
   }
   const r = await confirm({
-    title: 'Publicar rama',
-    message: `${b.name} todavía no existe en ningún remoto. Se creará allí y quedará asociada, para que Pull, Push y los contadores ↑↓ funcionen.`,
-    action: 'Publicar',
+    title: t('Publish branch'),
+    message: t(
+      '{branch} does not exist on any remote yet. It will be created there and set as upstream, so that Pull, Push and the ↑↓ counters work.',
+      { branch: b.name },
+    ),
+    action: t('Publish'),
     danger: false,
-    choice: { label: 'Remoto', value: remotes.includes('origin') ? 'origin' : remotes[0], options: remotes.map((r) => ({ value: r, label: r })) },
+    choice: { label: t('Remote'), value: remotes.includes('origin') ? 'origin' : remotes[0], options: remotes.map((r) => ({ value: r, label: r })) },
     preview: (_v, _c, rem) => api.publishPlan(rem).then((c) => [c]),
   })
   if (!r) return
   const err = await exec('push', () => api.publish(r.choice))
   if (err) fail(err)
-  else notify('info', `${b.name} publicada en ${r.choice}.`)
+  else notify('info', t('{branch} published to {remote}.', { branch: b.name, remote: r.choice }))
 }

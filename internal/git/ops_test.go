@@ -17,12 +17,12 @@ func TestStashLifecycle(t *testing.T) {
 
 	write("a.txt", "2\n")
 	write("new.txt", "untracked\n")
-	must(t, r.Run(ctx, StashPushCmd("trabajo a medias", true)))
+	must(t, r.Run(ctx, StashPushCmd("half-done work", true)))
 	if st, _ := r.Status(ctx); !st.Empty() {
 		t.Fatalf("stash should clean the tree: %+v", st)
 	}
 	stashes, _ := r.Stashes(ctx)
-	if len(stashes) != 1 || !strings.Contains(stashes[0].Message, "trabajo a medias") {
+	if len(stashes) != 1 || !strings.Contains(stashes[0].Message, "half-done work") {
 		t.Fatalf("stashes = %+v", stashes)
 	}
 	hash := stashes[0].Hash
@@ -128,7 +128,7 @@ func TestTags(t *testing.T) {
 	must(t, r.Run(ctx, StageAllCmd(), CommitCmd("base", "", false)))
 	head := strings.TrimSpace(git("rev-parse", "HEAD"))
 
-	must(t, r.Run(ctx, TagCmd("light", head, "", false), TagCmd("v1.0", head, "Primera versión", true)))
+	must(t, r.Run(ctx, TagCmd("light", head, "", false), TagCmd("v1.0", head, "First release", true)))
 	if typ := strings.TrimSpace(git("cat-file", "-t", "v1.0")); typ != "tag" {
 		t.Errorf("v1.0 should be annotated, got %s", typ)
 	}
